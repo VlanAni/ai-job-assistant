@@ -76,10 +76,14 @@ class JobParser(BaseTransformer):
         clean = re.sub(r"\s+", " ", clean).strip()
         return clean
 
-    def _extract_grade(self, text: str, given_grades: list[str] | None = None) -> str:
+    def _extract_grade(self, text: str, given_grades: list[Any] | None = None) -> str:
         if given_grades:
             for g in given_grades:
-                gl = str(g).lower().strip()
+                if isinstance(g, dict):
+                    name = g.get("name") or g.get("slug")
+                    gl = str(name).lower().strip() if name else ""
+                else:
+                    gl = str(g).lower().strip()
                 if gl in VALID_GRADES:
                     return gl
         tl = text.lower()
@@ -88,11 +92,15 @@ class JobParser(BaseTransformer):
                 return g
         return "middle"
 
-    def _extract_employment(self, formats: list[str] | None, full_text: str) -> list[str]:
+    def _extract_employment(self, formats: list[Any] | None, full_text: str) -> list[str]:
         types: set[str] = set()
         if formats:
             for fmt in formats:
-                fl = str(fmt).lower().strip()
+                if isinstance(fmt, dict):
+                    name = fmt.get("name") or fmt.get("slug")
+                    fl = str(name).lower().strip() if name else ""
+                else:
+                    fl = str(fmt).lower().strip()
                 if fl in VALID_EMPLOYMENT:
                     types.add(fl)
                 elif "remote" in fl:
@@ -114,8 +122,8 @@ class JobParser(BaseTransformer):
     def _extract_salary(self, salary_data: Any) -> SalaryDTO | None:
         if not isinstance(salary_data, dict):
             return None
-        from_val = salary_data.get("from") or salary_data.get("from_")
-        to_val = salary_data.get("to")
+        from_val = salary_data.get("from") or salary_data.get("from_") or salary_data.get("min")
+        to_val = salary_data.get("to") or salary_data.get("max")
         currency = salary_data.get("currency")
         gross = salary_data.get("gross")
         if from_val is not None or to_val is not None:
@@ -123,7 +131,7 @@ class JobParser(BaseTransformer):
                 {
                     "from": int(from_val) if from_val is not None else None,
                     "to": int(to_val) if to_val is not None else None,
-                    "currency": str(currency) if currency else None,
+                    "currency": str(currency)[:3].upper() if currency else None,
                     "gross": bool(gross) if gross is not None else None,
                 }
             )
@@ -145,10 +153,14 @@ class JobParser(BaseTransformer):
         if nuxt:
             title = nuxt.get("title") or nuxt.get("original_title")
             raw_company = nuxt.get("company_title")
-            if raw_company and not str(raw_company).startswith("%"):
-                company = str(raw_company).strip()
-            elif raw_company and str(raw_company).startswith("%"):
-                company = "Hirify Partner"
+            if raw_company:
+                comp_str = str(raw_company).strip()
+                if comp_str.startswith("%"):
+                    company = "Hirify Partner"
+                elif comp_str.lower() in ("company hidden", "hidden"):
+                    company = None
+                else:
+                    company = comp_str
 
             desc_raw = nuxt.get("text") or nuxt.get("tldr") or ""
             description = self._clean_text(str(desc_raw))

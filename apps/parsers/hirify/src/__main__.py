@@ -39,6 +39,7 @@ async def main() -> None:
     extractor = HirifyExtractor(
         base_url=settings.hirify_base_url,
         timeout=settings.request_timeout,
+        request_delay=settings.request_delay_seconds,
     )
     transformer = JobParser()
     validator = VacancyValidator()

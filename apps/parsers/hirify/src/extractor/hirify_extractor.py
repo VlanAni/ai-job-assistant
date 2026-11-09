@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -19,10 +20,12 @@ class HirifyExtractor(BaseExtractor):
         base_url: str = "https://hirify.me",
         fetcher: Any = None,
         timeout: int = 30,
+        request_delay: float = 1.0,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._fetcher = fetcher or AsyncFetcher
         self.timeout = timeout
+        self.request_delay = request_delay
 
     def extract_job_links(self, html: str) -> list[tuple[str, str]]:
         selector = Selector(html)
@@ -40,23 +43,43 @@ class HirifyExtractor(BaseExtractor):
 
         return results
 
-    async def _fetch_page(self, url: str) -> str | None:
-        try:
-            response = await self._fetcher.get(
-                url,
-                impersonate="chrome",
-                timeout=self.timeout,
-                stealthy_headers=True,
-            )
-            status = getattr(response, "status", None) or getattr(response, "status_code", None)
-            if status == 200:
-                text = getattr(response, "text", None) or getattr(response, "body", "")
-                return str(text)
-            logger.warning("Failed fetching %s: status %s", url, status)
-            return None
-        except Exception as e:
-            logger.error("Error fetching %s: %s", url, e)
-            return None
+    async def _fetch_page(self, url: str, max_retries: int = 3) -> str | None:
+        for attempt in range(1, max_retries + 1):
+            try:
+                response = await self._fetcher.get(
+                    url,
+                    impersonate="chrome",
+                    timeout=self.timeout,
+                    stealthy_headers=True,
+                )
+                status = getattr(response, "status", None) or getattr(response, "status_code", None)
+                if status == 200:
+                    body = getattr(response, "body", None)
+                    if isinstance(body, bytes) and body:
+                        return body.decode("utf-8", errors="ignore")
+                    if isinstance(body, str) and body:
+                        return body
+                    text = getattr(response, "text", None)
+                    if isinstance(text, str) and text:
+                        return text
+                    return ""
+                if status == 429:
+                    headers = getattr(response, "headers", {})
+                    retry_header = headers.get("retry-after") if isinstance(headers, dict) else None
+                    if retry_header and str(retry_header).isdigit():
+                        wait_sec = float(retry_header)
+                    else:
+                        wait_sec = attempt * 3.0
+                    logger.warning("Rate limited (429) on %s. Retrying in %.1fs...", url, wait_sec)
+                    await asyncio.sleep(wait_sec)
+                    continue
+                logger.warning("Failed fetching %s: status %s", url, status)
+                return None
+            except Exception as e:
+                logger.error("Error fetching %s (attempt %d): %s", url, attempt, e)
+                if attempt < max_retries:
+                    await asyncio.sleep(attempt * 2.0)
+        return None
 
     async def fetch_jobs(self, max_pages: int = 5) -> AsyncIterator[RawHirifyJob]:
         seen_job_ids: set[str] = set()
@@ -87,3 +110,5 @@ class HirifyExtractor(BaseExtractor):
                         html=job_html,
                         fetched_at=datetime.now(UTC),
                     )
+                if self.request_delay > 0:
+                    await asyncio.sleep(self.request_delay)

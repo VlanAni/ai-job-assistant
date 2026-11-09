@@ -52,6 +52,7 @@ class Settings(BaseSettings):
         ),
     )
     request_timeout: int = Field(default=30, alias="REQUEST_TIMEOUT")
+    request_delay_seconds: float = Field(default=1.0, alias="REQUEST_DELAY_SECONDS")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
     @property
