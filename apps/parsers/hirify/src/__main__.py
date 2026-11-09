@@ -1,0 +1,79 @@
+import argparse
+import asyncio
+import logging
+
+from src.config import Settings
+from src.extractor.hirify_extractor import HirifyExtractor
+from src.pipeline.orchestrator import ETLPipeline
+from src.pipeline.scheduler import ScheduledRunner
+from src.sink.backend_api import BackendApiSink
+from src.storage.sqlite_store import SqliteStateStore
+from src.transformer.job_parser import JobParser
+from src.utils.logger import setup_logging
+from src.validation.validator import VacancyValidator
+
+logger = logging.getLogger("kiko.hirify_parser")
+
+
+async def main() -> None:
+    parser = argparse.ArgumentParser(description="Kiko Hirify Vacancy Parser")
+    parser.add_argument(
+        "--run-once",
+        action="store_true",
+        help="Run single extraction pass and exit",
+    )
+    parser.add_argument(
+        "--max-pages",
+        type=int,
+        default=None,
+        help="Maximum number of pages to scrape",
+    )
+    args = parser.parse_args()
+
+    settings = Settings()
+    setup_logging(settings.log_level)
+    logger.info("Initializing Hirify Parser Service...")
+
+    max_pages = args.max_pages if args.max_pages is not None else settings.hirify_max_pages
+
+    extractor = HirifyExtractor(
+        base_url=settings.hirify_base_url,
+        timeout=settings.request_timeout,
+    )
+    transformer = JobParser()
+    validator = VacancyValidator()
+    sink = BackendApiSink(
+        backend_url=settings.backend_url,
+        parser_api_key=settings.parser_api_key,
+    )
+    state_store = SqliteStateStore(settings.sqlite_db_path)
+    await state_store.initialize()
+
+    pipeline = ETLPipeline(
+        extractor=extractor,
+        transformer=transformer,
+        sink=sink,
+        validator=validator,
+        state_store=state_store,
+        batch_size=settings.batch_size,
+    )
+
+    runner = ScheduledRunner(
+        pipeline=pipeline,
+        max_pages=max_pages,
+        poll_interval_seconds=settings.poll_interval_seconds,
+    )
+
+    try:
+        if args.run_once:
+            await runner.run_once()
+        else:
+            await runner.start()
+    finally:
+        await sink.close()
+        await state_store.close()
+        logger.info("Hirify parser service stopped cleanly.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
