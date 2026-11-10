@@ -19,6 +19,7 @@ Each service has its own AGENTS.md with details; read it before working there.
 - Do not add comments in the code if user didn't request it.
 - Secrets only via env vars; never commit `.env`.
 - Ask before adding dependencies or changing contracts.
+- Always dispatch parallel subagents with `Workspace: "branch"` (or `"share"`) to ensure complete filesystem and git worktree isolation.
 
 ## Git Commit Standards
 You must commit all modifications using the Conventional Commits specification.
