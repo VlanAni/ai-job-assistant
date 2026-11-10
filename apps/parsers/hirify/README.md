@@ -5,7 +5,7 @@ ETL parser for scraping job vacancies from Hirify (`https://hirify.me`) using Sc
 ## Features
 - **ETL Pipeline**: Independent Extractor, Transformer, Sink, and Storage layers.
 - **Scrapling Engine**: Robust HTTP fetching with browser TLS impersonation and DOM/Nuxt state parsing.
-- **Contract-first**: Full compliance with OpenAPI `POST /api/v1/vacancies/batch` and `X-Parser-Api-Key` using `kiko-parsers-base`.
+- **Contract-first**: Full compliance with OpenAPI `POST /api/v1/vacancies/batch` and `X-Parser-Api-Key`.
 - **Watermarking**: SQLite checkpoint tracking (`last_parsed_id`) ensuring idempotent extraction.
 
 ## Local Setup
