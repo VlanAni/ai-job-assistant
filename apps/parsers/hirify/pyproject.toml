@@ -5,7 +5,6 @@ description = "Hirify vacancy parser service for Kiko AI Job Assistant"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "kiko-parsers-base",
     "scrapling[fetchers]>=0.5.0",
     "pydantic>=2.8.0",
     "pydantic-settings>=2.4.0",
