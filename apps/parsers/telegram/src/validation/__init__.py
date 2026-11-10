@@ -1,4 +1,5 @@
 from .rules import (
+    DEFAULT_ALLOWED_SOURCES,
     MAX_COMPANY_LEN,
     MAX_CURRENCY_LEN,
     MAX_DESCRIPTION_LEN,
@@ -28,6 +29,7 @@ from .rules import (
 from .validator import VacancyValidator, ValidationResult
 
 __all__ = [
+    "DEFAULT_ALLOWED_SOURCES",
     "MAX_COMPANY_LEN",
     "MAX_CURRENCY_LEN",
     "MAX_DESCRIPTION_LEN",
