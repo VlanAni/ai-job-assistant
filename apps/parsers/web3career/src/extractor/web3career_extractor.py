@@ -155,8 +155,22 @@ class Web3CareerExtractor(BaseExtractor):
                 if jid not in processed_ids:
                     new_candidates.append((path, jid, age_text))
 
-            if not new_candidates and stale_count > len(entries) // 2:
+            if stale_count > len(entries) // 2:
                 logger.info("Page %d has %d stale entries. Stopping pagination.", page, stale_count)
+                for path, jid, age_text in new_candidates:
+                    processed_ids.add(jid)
+                    detail_url = f"{self.base_url}{path}"
+                    detail_html = await self._fetch_page(detail_url)
+                    if detail_html:
+                        yield RawWeb3Job(
+                            job_id=jid,
+                            url=detail_url,
+                            html=detail_html,
+                            fetched_at=datetime.now(UTC),
+                            listing_age_text=age_text,
+                        )
+                    if self.request_delay > 0:
+                        await asyncio.sleep(self.request_delay)
                 break
 
             for path, jid, age_text in new_candidates:
@@ -173,3 +187,6 @@ class Web3CareerExtractor(BaseExtractor):
                     )
                 if self.request_delay > 0:
                     await asyncio.sleep(self.request_delay)
+
+            if self.request_delay > 0:
+                await asyncio.sleep(self.request_delay)

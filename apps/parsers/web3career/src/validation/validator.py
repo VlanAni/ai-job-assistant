@@ -57,6 +57,9 @@ class VacancyValidator:
         if v.grade not in VALID_GRADES:
             reasons.append(f"Invalid grade: {v.grade}")
 
+        if not v.employment_types:
+            reasons.append("Employment types cannot be empty")
+
         for emp in v.employment_types:
             if emp not in VALID_EMPLOYMENT_TYPES:
                 reasons.append(f"Invalid employment type: {emp}")

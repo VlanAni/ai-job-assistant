@@ -27,18 +27,19 @@ class JobParser(BaseTransformer):
     def _extract_grade(self, text: str) -> str:
         tl = text.lower()
         for g in ("lead", "senior", "middle", "junior", "intern"):
-            if g in tl:
+            if re.search(rf"\b{g}\b", tl):
                 return g
         return "middle"
 
     def _extract_employment(self, text: str, given_type: str | None = None) -> list[str]:
         types: set[str] = set()
         tl = (text + " " + (given_type or "")).lower()
+        tl_no_smart = re.sub(r"smart\s+contracts?", " ", tl)
         if "remote" in tl or "telecommute" in tl or "anywhere" in tl:
             types.add("remote")
         if "hybrid" in tl:
             types.add("hybrid")
-        if "contract" in tl or "freelance" in tl:
+        if "contract" in tl_no_smart or "freelance" in tl:
             types.add("contract")
         if "office" in tl or "full-time" in tl or "full time" in tl:
             if not types:
@@ -55,19 +56,33 @@ class JobParser(BaseTransformer):
         if isinstance(val, dict):
             min_v = val.get("minValue") or val.get("value")
             max_v = val.get("maxValue") or val.get("value")
-        elif isinstance(val, (int, float)):
+        elif isinstance(val, (int, float, str)):
             min_v = val
             max_v = val
         else:
             min_v = base_salary.get("minValue")
             max_v = base_salary.get("maxValue")
 
-        if min_v is not None or max_v is not None:
+        def _to_int(item: Any) -> int | None:
+            if item is None:
+                return None
+            try:
+                return int(float(item))
+            except (ValueError, TypeError):
+                return None
+
+        from_int = _to_int(min_v)
+        to_int = _to_int(max_v)
+
+        if from_int is not None or to_int is not None:
+            curr_str = str(currency).strip().upper() if currency else "USD"
+            if len(curr_str) != 3:
+                curr_str = "USD"
             return SalaryDTO.model_validate(
                 {
-                    "from": int(min_v) if min_v is not None else None,
-                    "to": int(max_v) if max_v is not None else None,
-                    "currency": str(currency)[:3].upper() if currency else "USD",
+                    "from": from_int,
+                    "to": to_int,
+                    "currency": curr_str,
                 }
             )
         return None
