@@ -51,7 +51,7 @@
   - `log_level: str = "INFO"`
 - Produces: `setup_logging(log_level: str) -> None` in `src.utils.logger`
 
-- [ ] **Step 1: Write the failing config test**
+- [x] **Step 1: Write the failing config test**
 
 ```python
 # apps/parsers/web3career/tests/unit/test_config.py
@@ -88,12 +88,12 @@ def test_custom_settings_from_env(monkeypatch):
     assert settings.parser_api_key == "custom_secret"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python -m pytest apps/parsers/web3career/tests/unit/test_config.py`
 Expected: FAIL with `ModuleNotFoundError: No module named 'src.config'`
 
-- [ ] **Step 3: Create pyproject.toml, .env.example, README.md, logger.py, and config.py**
+- [x] **Step 3: Create pyproject.toml, .env.example, README.md, logger.py, and config.py**
 
 ```toml
 # apps/parsers/web3career/pyproject.toml
@@ -236,12 +236,12 @@ def setup_logging(log_level: str = "INFO") -> None:
     )
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_config.py -v`
 Expected: PASS (2 tests)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career
@@ -276,7 +276,7 @@ git commit -m "feat: scaffold web3career parser service configuration and projec
   - `async close() -> None`
 - Produces: `SQLiteStorage(db_path: str)` implementing `BaseStorage` in `src.storage.sqlite_store`
 
-- [ ] **Step 1: Write the failing storage test**
+- [x] **Step 1: Write the failing storage test**
 
 ```python
 # apps/parsers/web3career/tests/unit/test_storage.py
@@ -308,12 +308,12 @@ async def test_sqlite_storage_lifecycle(tmp_path):
     await storage.close()
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_storage.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'src.storage.sqlite_store'`
 
-- [ ] **Step 3: Implement domain models and SQLiteStorage**
+- [x] **Step 3: Implement domain models and SQLiteStorage**
 
 ```python
 # apps/parsers/web3career/src/models/raw_job.py
@@ -474,12 +474,12 @@ class SQLiteStorage(BaseStorage):
             self._db = None
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_storage.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career/src/models apps/parsers/web3career/src/storage apps/parsers/web3career/tests/unit/test_storage.py
@@ -503,7 +503,7 @@ git commit -m "feat: implement web3career domain models and sqlite storage water
 - Produces: `VacancyValidator` in `src.validation.validator`:
   - `validate(vacancy: CreateVacancyRequest) -> ValidationResult`
 
-- [ ] **Step 1: Write the failing validator test**
+- [x] **Step 1: Write the failing validator test**
 
 ```python
 # apps/parsers/web3career/tests/unit/test_validator.py
@@ -573,12 +573,12 @@ def test_validator_rejects_invalid_grade():
     assert any("Invalid grade" in r for r in result.reasons)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_validator.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'src.validation.validator'`
 
-- [ ] **Step 3: Implement validation rules and VacancyValidator**
+- [x] **Step 3: Implement validation rules and VacancyValidator**
 
 ```python
 # apps/parsers/web3career/src/validation/rules.py
@@ -721,12 +721,12 @@ class VacancyValidator:
         return ValidationResult(is_valid=len(reasons) == 0, reasons=reasons)
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_validator.py -v`
 Expected: PASS (5 tests)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career/src/validation apps/parsers/web3career/tests/unit/test_validator.py
@@ -751,7 +751,7 @@ git commit -m "feat: implement web3career vacancy validation rules and freshness
   - `parse_relative_age_days(age_text: str | None) -> int`
   - `fetch_jobs(max_pages: int = 3, seen_ids: set[str] | None = None) -> AsyncIterator[RawWeb3Job]`
 
-- [ ] **Step 1: Write the failing extractor test**
+- [x] **Step 1: Write the failing extractor test**
 
 ```python
 # apps/parsers/web3career/tests/unit/test_extractor.py
@@ -837,12 +837,12 @@ async def test_fetch_jobs_early_stop_and_seen_filtering():
     assert jobs[0].job_id == "155983"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_extractor.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'src.extractor.web3career_extractor'`
 
-- [ ] **Step 3: Implement Web3CareerExtractor**
+- [x] **Step 3: Implement Web3CareerExtractor**
 
 ```python
 # apps/parsers/web3career/src/extractor/base.py
@@ -1030,12 +1030,12 @@ class Web3CareerExtractor(BaseExtractor):
                     await asyncio.sleep(self.request_delay)
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_extractor.py -v`
 Expected: PASS (3 tests)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career/src/extractor apps/parsers/web3career/tests/unit/test_extractor.py
@@ -1057,7 +1057,7 @@ git commit -m "feat: implement web3career extractor with relative age filtering 
   - `async transform(raw_job: RawWeb3Job) -> CreateVacancyRequest | None`
 - Produces: `JobParser` in `src.transformer.job_parser` implementing `BaseTransformer`
 
-- [ ] **Step 1: Write the failing transformer test**
+- [x] **Step 1: Write the failing transformer test**
 
 ```python
 # apps/parsers/web3career/tests/unit/test_parser.py
@@ -1136,12 +1136,12 @@ async def test_transform_with_json_ld():
     assert "<strong" not in vacancy.description  # HTML tags cleaned
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_parser.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'src.transformer.job_parser'`
 
-- [ ] **Step 3: Implement JobParser**
+- [x] **Step 3: Implement JobParser**
 
 ```python
 # apps/parsers/web3career/src/transformer/base.py
@@ -1324,12 +1324,12 @@ class JobParser(BaseTransformer):
         )
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_parser.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career/src/transformer apps/parsers/web3career/tests/unit/test_parser.py
@@ -1352,7 +1352,7 @@ git commit -m "feat: implement web3career transformer with schema.org json-ld ex
   - `async close() -> None`
 - Produces: `BackendApiSink` in `src.sink.backend_api` implementing `BaseSink`
 
-- [ ] **Step 1: Write the failing sink test**
+- [x] **Step 1: Write the failing sink test**
 
 ```python
 # apps/parsers/web3career/tests/unit/test_sink.py
@@ -1406,12 +1406,12 @@ async def test_sink_retries_on_500():
     await sink.close()
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_sink.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'src.sink.backend_api'`
 
-- [ ] **Step 3: Implement BackendApiSink**
+- [x] **Step 3: Implement BackendApiSink**
 
 ```python
 # apps/parsers/web3career/src/sink/base.py
@@ -1490,12 +1490,12 @@ class BackendApiSink(BaseSink):
         await self._client.aclose()
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_sink.py -v`
 Expected: PASS (2 tests)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career/src/sink apps/parsers/web3career/tests/unit/test_sink.py
@@ -1521,7 +1521,7 @@ git commit -m "feat: implement backend api sink with retries and authentication"
   - `stop() -> None`
 - Produces: CLI interface in `src.__main__` supporting `--run-once` flag.
 
-- [ ] **Step 1: Write the failing orchestrator test**
+- [x] **Step 1: Write the failing orchestrator test**
 
 ```python
 # apps/parsers/web3career/tests/unit/test_orchestrator.py
@@ -1614,12 +1614,12 @@ async def test_pipeline_orchestrator_flow():
     assert storage.marked == {"1", "2"}
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_orchestrator.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'src.pipeline.orchestrator'`
 
-- [ ] **Step 3: Implement PipelineOrchestrator, Scheduler, and __main__.py**
+- [x] **Step 3: Implement PipelineOrchestrator, Scheduler, and __main__.py**
 
 ```python
 # apps/parsers/web3career/src/pipeline/orchestrator.py
@@ -1808,12 +1808,12 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests/unit/test_orchestrator.py -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career/src/pipeline apps/parsers/web3career/src/__main__.py apps/parsers/web3career/tests/unit/test_orchestrator.py
@@ -1829,7 +1829,7 @@ git commit -m "feat: implement web3career pipeline orchestrator, scheduler, and 
 - Test: Full unit test suite via `pytest`
 - Lint: `ruff check` and `mypy`
 
-- [ ] **Step 1: Create live dry-run parsing script**
+- [x] **Step 1: Create live dry-run parsing script**
 
 ```python
 # apps/parsers/web3career/scripts/test_live_parsing.py
@@ -1926,24 +1926,24 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-- [ ] **Step 2: Run entire unit test suite**
+- [x] **Step 2: Run entire unit test suite**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe -m pytest apps/parsers/web3career/tests -v`
 Expected: ALL PASS
 
-- [ ] **Step 3: Run ruff and mypy checks**
+- [x] **Step 3: Run ruff and mypy checks**
 
 Run:
 `apps/parsers/hirify/.venv/Scripts/python.exe -m ruff check apps/parsers/web3career`
 `apps/parsers/hirify/.venv/Scripts/python.exe -m mypy apps/parsers/web3career/src`
 Expected: 0 errors
 
-- [ ] **Step 4: Execute live test script**
+- [x] **Step 4: Execute live test script**
 
 Run: `apps/parsers/hirify/.venv/Scripts/python.exe apps/parsers/web3career/scripts/test_live_parsing.py`
 Expected: Successfully extracts up to 10 valid live vacancies without blocking.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/parsers/web3career/scripts apps/parsers/web3career/README.md
