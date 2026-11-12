@@ -4,9 +4,10 @@ ETL parser for scraping job vacancies from Web3.career (`https://web3.career`) u
 
 ## Features
 - **ETL Pipeline**: Independent Extractor, Transformer, Sink, and Storage layers.
-- **Scrapling Engine**: Robust HTTP fetching with browser TLS impersonation and HTML parsing.
+- **Scrapling Engine**: Robust HTTP fetching with Chrome TLS impersonation and HTML parsing.
 - **Contract-first**: Full compliance with OpenAPI `POST /api/v1/vacancies/batch` and `X-Parser-Api-Key`.
-- **Watermarking**: SQLite checkpoint tracking (`last_parsed_id`) ensuring idempotent extraction.
+- **Watermarking**: SQLite checkpoint tracking (`seen_vacancies`) ensuring idempotent extraction.
+- **Freshness & Age Cut-off**: Rejects vacancies older than 7 days, early-stops pagination when stale.
 
 ## Local Setup
 ```bash
@@ -15,7 +16,14 @@ cp .env.example .env
 python -m src --run-once
 ```
 
-## Running Tests
+## Running Tests & Quality Checks
 ```bash
 pytest
+ruff check .
+mypy src
+```
+
+## Live Verification Script
+```bash
+python scripts/test_live_parsing.py
 ```
