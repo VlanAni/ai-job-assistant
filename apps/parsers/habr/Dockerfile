@@ -1,0 +1,16 @@
+FROM python:3.12-slim-bookworm AS build
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+WORKDIR /build/apps/parsers/habr
+COPY apps/parsers/base/pyproject.toml apps/parsers/base/README.md ../base/
+COPY apps/parsers/base/parsers_base ../base/parsers_base
+COPY apps/parsers/habr/pyproject.toml ./
+COPY apps/parsers/habr/habr_parser ./habr_parser
+RUN uv sync --no-dev --no-editable --python /usr/local/bin/python
+
+FROM python:3.12-slim-bookworm AS runtime
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+COPY --from=build /opt/venv /opt/venv
+USER 65532:65532
+ENTRYPOINT ["habr-parser"]
+CMD ["periodic"]
