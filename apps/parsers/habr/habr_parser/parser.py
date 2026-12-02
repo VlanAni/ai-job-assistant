@@ -58,9 +58,10 @@ def posted_at(value):
 
 
 class HabrParser(BaseParser):
-    def __init__(self, site, sink, batch_size=50):
+    def __init__(self, site, sink, batch_size=50, *, state=None):
         super().__init__(sink, VacancyValidator(allowed_sources={"habr"}), batch_size)
         self.site = site
+        self.state = state
         self.skipped = Counter()
         self.cities = {}
 
@@ -92,9 +93,16 @@ class HabrParser(BaseParser):
                 return self.cities[code]
         return None
 
+    async def on_batch_sent(self, batch, response):
+        if self.state is not None:
+            self.state.confirm(batch)
+
     async def parse(self, *, query, max_pages=None):
         async for row in self.site.listings(query, max_pages):
             vacancy_id = str(row["id"])
+            if self.state is not None and self.state.contains(vacancy_id):
+                self.skipped["already_delivered"] += 1
+                continue
             grade = (row.get("qualification") or "").upper()
             if grade not in GRADE_NAMES:
                 self.skipped["missing_grade"] += 1

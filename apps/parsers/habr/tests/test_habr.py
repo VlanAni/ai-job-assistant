@@ -2,8 +2,9 @@ import asyncio
 import io
 import json
 import os
+import sqlite3
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,6 +26,9 @@ REGION = {"value": "r_14068", "title": "Москва и Московская о�
 
 class ParserTest(unittest.TestCase):
     def setUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.db = Path(directory) / "state" / "vacancies.sqlite3"
+        self.detail_requests = []
         self.listing = json.loads((FIXTURES / "list.json").read_text())
         self.date = (datetime.now(UTC) - timedelta(days=1)).date().isoformat()
         self.html = (FIXTURES / "detail.html").read_text().replace("2026-12-02", self.date)
@@ -53,6 +57,7 @@ class ParserTest(unittest.TestCase):
             page = self.pages[int(req.url.params["page"])]
             return page if isinstance(page, httpx.Response) else httpx.Response(200, json=page)
         if path.startswith("/vacancies/"):
+            self.detail_requests.append(int(path.rsplit("/", 1)[-1]))
             return httpx.Response(200, text=self.html.replace('"101"', json.dumps(path.rsplit("/", 1)[-1])))
         self.fail(str(req.url))
 
@@ -60,12 +65,61 @@ class ParserTest(unittest.TestCase):
         def client(**kwargs):
             return CLIENT(transport=httpx.MockTransport(self.serve), **kwargs)
         out, err = io.StringIO(), io.StringIO()
-        with (patch.dict(os.environ, {"BACKEND_URL": "https://backend.test/api/v1", "PARSER_API_KEY": "mock"}),
+        with (patch.dict(os.environ, {"BACKEND_URL": "https://backend.test/api/v1", "PARSER_API_KEY": "mock",
+                                     "PARSER_STATE_DB": str(self.db)}),
               patch.object(cli.httpx, "AsyncClient", side_effect=client),
               patch.object(cli, "HabrSite", side_effect=lambda c: HabrSite(c, delay=0)),
               redirect_stderr(err), redirect_stdout(out)):
             code = cli.main(argv)
         return code, out.getvalue(), err.getvalue()
+
+    def test_reopened_database_skips_only_confirmed_cards(self):
+        self.assertEqual(self.invoke("dev")[0], 0)
+        self.assertFalse(self.db.exists())
+        self.detail_requests.clear()
+        with patch.object(cli, "periodically", cli.once):
+            code, _, err = self.invoke("periodic")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.detail_requests, [101])
+        sent = json.loads(self.posts[0].content)["vacancies"][0]
+        with closing(sqlite3.connect(self.db)) as connection:
+            source, key, payload = connection.execute(
+                "SELECT source, external_id, payload FROM delivered_vacancies"
+            ).fetchone()
+        self.assertEqual((source, key, json.loads(payload)), ("habr", "101", sent))
+        self.assertEqual(self.invoke("scheduler")[0], 0)
+        self.assertEqual(self.detail_requests, [101])
+        self.assertEqual(len(self.posts), 1)
+
+        rows = self.listing["list"]
+        rows.append({**rows[0], "id": 102})
+        self.assertEqual(self.invoke("scheduler")[0], 0)
+        self.assertEqual(self.detail_requests, [101, 102])
+        self.assertEqual(len(self.posts), 2)
+        self.assertEqual(len(self.invoke("dev")[1].splitlines()), 2)
+
+    def test_restart_after_partial_delivery(self):
+        rows = self.listing["list"]
+        rows.append({**rows[0], "id": 102})
+        serve = self.serve
+
+        def fail_second_batch(request):
+            if request.url.host == "backend.test" and len(self.posts) == 1:
+                return httpx.Response(503)
+            return serve(request)
+
+        with patch.object(self, "serve", side_effect=fail_second_batch):
+            code, _, err = self.invoke("scheduler", "--batch-size", "1")
+        self.assertEqual(code, 1, err)
+        self.assertEqual(self.detail_requests, [101, 102])
+        self.detail_requests.clear()
+        self.backend_response = httpx.Response(200, json={"inserted": 0, "ignored": 1})
+        self.assertEqual(self.invoke("scheduler")[0], 0)
+        self.assertEqual(self.detail_requests, [102])
+        self.assertEqual(self.invoke("scheduler")[0], 0)
+        self.assertEqual(self.detail_requests, [102])
+        with closing(sqlite3.connect(self.db)) as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM delivered_vacancies").fetchone(), (2,))
 
     def test_filtered_search(self):
         code, out, err = self.invoke(
@@ -132,6 +186,7 @@ class ParserTest(unittest.TestCase):
 
         for complete in (True, False):
             if not complete:
+                self.listing["list"][0]["id"] += 1
                 self.locations = []
                 self.listing["list"][0]["salary"]["to"] = None
             code, out, err = self.invoke("scheduler")

@@ -3,12 +3,14 @@ import asyncio
 import json
 import os
 import signal
+import sqlite3
 import sys
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import httpx
+from parsers_base.delivery_state import DeliveryState
 from parsers_base.sink.base import SinkError
 
 from .filters import EMPLOYMENT, GRADES, build_query
@@ -57,13 +59,13 @@ def options(argv=None):
     return args
 
 
-async def collect(args, site, sink):
-    parser = HabrParser(site, sink, args.batch_size)
+async def collect(args, site, sink, state=None):
+    parser = HabrParser(site, sink, args.batch_size, state=state)
     query = await build_query(site, args)
     stats = await parser.run(query=query, max_pages=args.max_pages)
     print(json.dumps({**asdict(stats), "skipped": dict(parser.skipped)}), file=sys.stderr)
-    if not stats.valid and (stats.invalid or parser.skipped["missing_grade"]
-                            or parser.skipped["missing_work_format"]):
+    if (not stats.valid and not parser.skipped["already_delivered"]
+            and (stats.invalid or parser.skipped["missing_grade"] or parser.skipped["missing_work_format"])):
         return 3
     return 0
 
@@ -87,7 +89,12 @@ async def run(args):
             async with httpx.AsyncClient(base_url=os.environ["BACKEND_URL"].rstrip("/") + "/",
                                          headers={"X-Parser-Api-Key": os.environ["PARSER_API_KEY"]},
                                          timeout=30) as backend:
-                return await collect(args, site, VacancySink(client=backend))
+                path = os.getenv("PARSER_STATE_DB") or (
+                    Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state")
+                    / "kiko" / "habr.sqlite3"
+                )
+                with DeliveryState.open(path, os.environ["BACKEND_URL"], "habr") as state:
+                    return await collect(args, site, VacancySink(client=backend), state)
         if args.output == "-":
             return await preview(args, site, sys.stdout)
         target = Path(args.output)
@@ -106,7 +113,7 @@ async def run(args):
 async def once(args):
     try:
         return await run(args)
-    except (httpx.HTTPError, SinkError, OSError, ValueError, KeyError, TypeError) as exc:
+    except (httpx.HTTPError, SinkError, sqlite3.Error, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"Habr parser failed: {exc}", file=sys.stderr)
         return 1
 

@@ -59,8 +59,36 @@ Build from the repository root. The build stage installs the parser with uv. The
 ```sh
 docker build -f apps/parsers/habr/Dockerfile -t kiko-habr-parser .
 docker run --rm kiko-habr-parser dev --skill Python --max-pages 1
-docker run --rm -e BACKEND_URL -e PARSER_API_KEY kiko-habr-parser scheduler --location Москва
-docker run --rm -e BACKEND_URL -e PARSER_API_KEY kiko-habr-parser periodic --skill Python --interval-seconds 1800
+docker run --rm -v kiko-habr-vacancies:/var/lib/kiko -e BACKEND_URL -e PARSER_API_KEY kiko-habr-parser scheduler --location Москва
+docker run --rm -v kiko-habr-vacancies:/var/lib/kiko -e BACKEND_URL -e PARSER_API_KEY kiko-habr-parser periodic --skill Python --interval-seconds 1800
 ```
 
 With no arguments, the image runs periodic using the environment defaults. To save monitoring output on the host, redirect stdout, e.g. `docker run --rm kiko-habr-parser dev --skill Python > vacancies.jsonl`.
+
+## Persistent delivery state
+
+From this parser directory, export BACKEND_URL (reachable from inside the container,
+including /api/v1) and PARSER_API_KEY, then run:
+
+```sh
+docker compose up -d --build
+docker compose logs -f parser
+```
+
+Compose creates the named volume kiko-habr-vacancies. Both scheduler and periodic
+initialize SQLite on startup and reuse its data across container replacements on
+the same host. For a one-shot deployment use `docker compose build` followed by
+`docker compose run --rm parser scheduler`. For plain docker run mount the same
+volume with `-v kiko-habr-vacancies:/var/lib/kiko`.
+
+The delivered_vacancies table stores the submitted JSON and confirmation time
+for each backend URL, source and external ID. Each confirmed batch commits in
+one transaction, including IDs the backend counted as duplicates. A later run
+scans listing pages and skips confirmed IDs before fetching details. This is
+collection of new IDs only. Preview runs ignore this database. Failed or
+unacknowledged batches remain eligible for retry. Concurrent runs may fetch the
+same ID before either commits. Backend deduplication handles repeated deliveries.
+
+Outside Docker the default database is `$XDG_STATE_HOME/kiko/habr.sqlite3`
+with `~/.local/state` as the default state directory. PARSER_STATE_DB overrides
+the file path. Keep the volume when redeploying; removing it starts a fresh scan.
