@@ -1,0 +1,74 @@
+# VK Careers parser
+
+One invocation collects one snapshot of VK Careers and exits. Run it from the same virtual environment each time. From the repository root with Python 3.12 or newer:
+
+```bash
+python -m pip install ./apps/parsers/base ./apps/parsers/vk
+python -m vk_parser dev --list-filters
+python -m vk_parser dev --city Москва --specialty Дизайн
+python -m vk_parser dev --city Москва --output vacancies.jsonl
+export BACKEND_URL=http://localhost:8080/api/v1
+# Supply PARSER_API_KEY through the process environment.
+python -m vk_parser scheduler --city 1 --specialty 273 --batch-size 50
+```
+
+## Source and filters
+
+The parser reads `https://team.vk.company/career/api/v2/vacancies/`, follows the offset from each next page and fetches the public HTML at `/vacancy/{id}/` for the description, publication date and grade. Requests are sequential and paced. Transient network failures and HTTP 502/503/504 are retried up to twice. Rate limits and other HTTP errors end the run.
+
+| CLI option | API query / result field | Observed example |
+| --- | --- | --- |
+| --city | town | Москва = 1, Санкт-Петербург = 7 |
+| --specialty | specialty | Дизайн = 273 |
+| --area | prof_area | Дизайн = 33 |
+| --group | group | Облако = 47 |
+| --tag | tags | UX = 2249 |
+
+Each option accepts a name or positive ID and may be repeated. Repeated values within one group mean OR. Groups are combined with AND. Each combination uses a separate numeric query and the run deduplicates results by vacancy ID. For names, the parser reads all listing pages once to build a catalog from the active vacancies, then sends the resolved numeric parameters. It checks each returned record against the selected IDs, including when the API ignores a parameter. An unknown or ambiguous name stops the run. Numeric IDs avoid the discovery pass and may legitimately match zero records. The catalog reflects active vacancies and can change between runs.
+
+The examples and response shapes come from [captured VK listing data](https://github.com/konicaRu/vacancy-digest/blob/f9562bea2aad6bba88600c2b2a9a815582733a02/tests/samples/career_vk_api.json) and a [captured detail excerpt](https://github.com/konicaRu/vacancy-digest/blob/f9562bea2aad6bba88600c2b2a9a815582733a02/tests/samples/career_vk_detail.html).
+
+## Delivery and scheduling
+
+The implementation inherits batching and validation from BaseParser. It submits JSON with a vacancies array to POST /api/v1/vacancies/batch using X-Parser-Api-Key. The source is vk and external_id is the VK vacancy ID. The VK sink omits absent optional objects when serializing to match the OpenAPI request schema. A successful batch accounts for every record through inserted and ignored. A failed run can have delivered earlier batches. Repeating the same selection relies on backend deduplication by (source, external_id).
+
+Dates without a time are interpreted at midnight UTC. Records older than the shared seven-day freshness window are counted under stale. Missing or ambiguous grades and unknown work formats go through shared validation. City is sent when the country is present or the VK city ID and label identify Moscow or Saint Petersburg. Missing detail markup fails the run so the scheduler can report source changes.
+
+The dev command emits one UTF-8 JSON vacancy per line to stdout by default. Use --output FILE to replace a file atomically after a successful run. Errors and the collection summary go to stderr. With stdout, records already printed remain visible if a later request fails. Developer monitoring needs no backend credentials. For compatibility, running without a subcommand delivers to the backend, and the original --dry-run and --list-filters flags select dev mode. Completed collection runs print a JSON summary to stderr. In preview mode valid counts the output records. Exit 0 means completion, including an empty selection or an all-duplicate run. Exit 1 indicates a source, mapping or delivery error. Exit 2 indicates invalid CLI configuration. Exit 3 indicates that validation rejected every fresh candidate. For a partially valid run inspect invalid in the summary.
+
+A scheduler can launch the installed interpreter directly. Example hourly cron entry on Linux, with BACKEND_URL and PARSER_API_KEY provided in its environment and a writable lock directory:
+
+```cron
+0 * * * * flock -n /var/lock/kiko-vk.lock /opt/kiko/venv/bin/python -m vk_parser scheduler --city 1 --specialty 273
+```
+
+Run the offline fixture tests from the repository root after installation:
+
+```bash
+python -m unittest discover -s apps/parsers/vk/tests -v
+```
+
+The OpenAPI test in tests/test_modes.py uses PyYAML and jsonschema in the test environment. It loads the repository's bundled specification, captures the scheduler HTTP request and validates records with and without location, the success response and the developer output. The regular runtime has no schema-validation dependency.
+
+## Container deployment
+
+Build from the monorepo root so the builder can install both local Python packages. The runtime stage copies the installed packages into a fresh slim Python image and runs them as UID/GID 65532.
+
+```bash
+docker build -f apps/parsers/vk/Dockerfile -t kiko-vk-parser .
+```
+
+Set BACKEND_URL to an address reachable **from the container**, including /api/v1. For a backend running on the same Docker network, use its service name and internal port. Set PARSER_API_KEY in the launching shell. Replace kiko-net below with the backend's existing network.
+
+```bash
+export BACKEND_URL=http://backend:8080/api/v1
+docker run -d --name kiko-vk-parser --restart unless-stopped \
+  --network kiko-net -e BACKEND_URL -e PARSER_API_KEY \
+  -e VK_INTERVAL_SECONDS=1800 kiko-vk-parser
+docker logs -f kiko-vk-parser
+docker stop kiko-vk-parser
+```
+
+The default container command is periodic. It starts the first pass immediately, then waits 3600 seconds after each completed or failed pass. VK_INTERVAL_SECONDS changes this delay. An explicit --interval-seconds takes precedence. One container runs one pass at a time. A stopped or interrupted pass can have delivered earlier batches. On restart the parser starts a new pass using the same stable vacancy IDs.
+
+To select filters, append the command and its options to the docker run invocation, for example `kiko-vk-parser periodic --city 1 --specialty 273`. Use `kiko-vk-parser scheduler --city 1` for a single delivery or `docker run --rm kiko-vk-parser dev --city 1` for local monitoring. Only outbound connections to VK and the backend are needed.
