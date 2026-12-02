@@ -1,15 +1,20 @@
 # VK Careers parser
 
-One invocation collects one snapshot of VK Careers and exits. Run it from the same virtual environment each time. From the repository root with Python 3.12 or newer:
+From the repository root, enter the parser directory and sync its environment. uv creates `.venv` and installs the shared parser package from `../base`.
 
 ```bash
-python -m pip install ./apps/parsers/base ./apps/parsers/vk
-python -m vk_parser dev --list-filters
-python -m vk_parser dev --city Москва --specialty Дизайн
-python -m vk_parser dev --city Москва --output vacancies.jsonl
-export BACKEND_URL=http://localhost:8080/api/v1
-# Supply PARSER_API_KEY through the process environment.
-python -m vk_parser scheduler --city 1 --specialty 273 --batch-size 50
+cd apps/parsers/vk
+uv sync --python 3.12
+uv run vk-parser dev --list-filters
+uv run vk-parser dev --city Москва --specialty Дизайн
+uv run vk-parser dev --city Москва --output vacancies.jsonl
+```
+
+With BACKEND_URL (including /api/v1) and PARSER_API_KEY exported:
+
+```bash
+uv run vk-parser scheduler --city 1 --specialty 273 --batch-size 50
+uv run vk-parser periodic --city Москва --interval-seconds 1800
 ```
 
 ## Source and filters
@@ -36,23 +41,23 @@ Dates without a time are interpreted at midnight UTC. Records older than the sha
 
 The dev command emits one UTF-8 JSON vacancy per line to stdout by default. Use --output FILE to replace a file atomically after a successful run. Errors and the collection summary go to stderr. With stdout, records already printed remain visible if a later request fails. Developer monitoring needs no backend credentials. For compatibility, running without a subcommand delivers to the backend, and the original --dry-run and --list-filters flags select dev mode. Completed collection runs print a JSON summary to stderr. In preview mode valid counts the output records. Exit 0 means completion, including an empty selection or an all-duplicate run. Exit 1 indicates a source, mapping or delivery error. Exit 2 indicates invalid CLI configuration. Exit 3 indicates that validation rejected every fresh candidate. For a partially valid run inspect invalid in the summary.
 
-A scheduler can launch the installed interpreter directly. Example hourly cron entry on Linux, with BACKEND_URL and PARSER_API_KEY provided in its environment and a writable lock directory:
+A scheduler can launch the executable from the environment created by uv directly. Example hourly cron entry on Linux, with BACKEND_URL and PARSER_API_KEY provided in its environment and a writable lock directory:
 
 ```cron
-0 * * * * flock -n /var/lock/kiko-vk.lock /opt/kiko/venv/bin/python -m vk_parser scheduler --city 1 --specialty 273
+0 * * * * flock -n /var/lock/kiko-vk.lock /opt/kiko/apps/parsers/vk/.venv/bin/vk-parser scheduler --city 1 --specialty 273
 ```
 
-Run the offline fixture tests from the repository root after installation:
+Run the offline fixture tests from `apps/parsers/vk` after syncing:
 
 ```bash
-python -m unittest discover -s apps/parsers/vk/tests -v
+uv run pytest -v
 ```
 
 The OpenAPI test in tests/test_modes.py uses PyYAML and jsonschema in the test environment. It loads the repository's bundled specification, captures the scheduler HTTP request and validates records with and without location, the success response and the developer output. The regular runtime has no schema-validation dependency.
 
 ## Container deployment
 
-Build from the monorepo root so the builder can install both local Python packages. The runtime stage copies the installed packages into a fresh slim Python image and runs them as UID/GID 65532.
+Build from the monorepo root so uv can install both local Python packages with production dependencies. The runtime stage copies the virtual environment into a fresh slim Python image and runs them as UID/GID 65532.
 
 ```bash
 docker build -f apps/parsers/vk/Dockerfile -t kiko-vk-parser .
