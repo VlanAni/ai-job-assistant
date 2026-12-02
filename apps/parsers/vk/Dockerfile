@@ -14,6 +14,9 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 COPY --from=build /opt/venv /opt/venv
+ENV PARSER_STATE_DB=/var/lib/kiko/vacancies.sqlite3
+RUN install -d -o 65532 -g 65532 /var/lib/kiko
+VOLUME ["/var/lib/kiko"]
 USER 65532:65532
 ENTRYPOINT ["python", "-m", "vk_parser"]
 CMD ["periodic"]

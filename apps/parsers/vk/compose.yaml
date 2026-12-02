@@ -1,0 +1,18 @@
+name: kiko-vk
+services:
+  parser:
+    build:
+      context: ../../..
+      dockerfile: apps/parsers/vk/Dockerfile
+    image: kiko-vk-parser
+    restart: unless-stopped
+    environment:
+      - BACKEND_URL
+      - PARSER_API_KEY
+      - VK_INTERVAL_SECONDS
+    volumes:
+      - vacancies:/var/lib/kiko
+
+volumes:
+  vacancies:
+    name: kiko-vk-vacancies

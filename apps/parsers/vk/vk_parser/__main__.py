@@ -3,12 +3,14 @@ import asyncio
 import json
 import os
 import signal
+import sqlite3
 import sys
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import httpx
+from parsers_base.delivery_state import DeliveryState
 from parsers_base.sink.base import SinkError
 
 from .parser import VKParser
@@ -51,13 +53,13 @@ def options(argv=None):
     return args
 
 
-async def collect(args, source, sink):
-    parser = VKParser(source, sink, args.batch_size)
+async def collect(args, source, sink, state=None):
+    parser = VKParser(source, sink, args.batch_size, state=state)
     filters = {field: getattr(args, field) for field in FIELDS if getattr(args, field)}
     stats = await parser.run(filters=filters)
-    summary = dict(asdict(stats), stale=parser.stale, dry_run=args.mode == "dev")
+    summary = dict(asdict(stats), stale=parser.stale, already_delivered=parser.already_delivered, dry_run=args.mode == "dev")
     print(json.dumps(summary), file=sys.stderr)
-    return 3 if stats.invalid and not stats.valid else 0
+    return 3 if stats.invalid and not (stats.valid or parser.already_delivered) else 0
 
 
 async def monitor(args, source, stream):
@@ -76,7 +78,12 @@ async def run(args):
                 base_url=os.environ["BACKEND_URL"].rstrip("/") + "/", timeout=30,
                 headers={"X-Parser-Api-Key": os.environ["PARSER_API_KEY"]},
             ) as backend:
-                return await collect(args, source, VacancySink(client=backend))
+                path = os.getenv("PARSER_STATE_DB") or (
+                    Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state")
+                    / "kiko" / "vk.sqlite3"
+                )
+                with DeliveryState.open(path, os.environ["BACKEND_URL"], "vk") as state:
+                    return await collect(args, source, VacancySink(client=backend), state)
         if args.output == "-":
             return await monitor(args, source, sys.stdout)
 
@@ -96,7 +103,7 @@ async def run(args):
 async def run_once(args):
     try:
         return await run(args)
-    except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, SinkError) as exc:
+    except (httpx.HTTPError, sqlite3.Error, OSError, ValueError, KeyError, TypeError, SinkError) as exc:
         print(f"VK parser failed: {exc}", file=sys.stderr)
         return 1
 

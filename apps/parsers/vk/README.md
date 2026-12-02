@@ -68,7 +68,7 @@ Set BACKEND_URL to an address reachable **from the container**, including /api/v
 ```bash
 export BACKEND_URL=http://backend:8080/api/v1
 docker run -d --name kiko-vk-parser --restart unless-stopped \
-  --network kiko-net -e BACKEND_URL -e PARSER_API_KEY \
+  --network kiko-net -v kiko-vk-vacancies:/var/lib/kiko -e BACKEND_URL -e PARSER_API_KEY \
   -e VK_INTERVAL_SECONDS=1800 kiko-vk-parser
 docker logs -f kiko-vk-parser
 docker stop kiko-vk-parser
@@ -77,3 +77,31 @@ docker stop kiko-vk-parser
 The default container command is periodic. It starts the first pass immediately, then waits 3600 seconds after each completed or failed pass. VK_INTERVAL_SECONDS changes this delay. An explicit --interval-seconds takes precedence. One container runs one pass at a time. A stopped or interrupted pass can have delivered earlier batches. On restart the parser starts a new pass using the same stable vacancy IDs.
 
 To select filters, append the command and its options to the docker run invocation, for example `kiko-vk-parser periodic --city 1 --specialty 273`. Use `kiko-vk-parser scheduler --city 1` for a single delivery or `docker run --rm kiko-vk-parser dev --city 1` for local monitoring. Only outbound connections to VK and the backend are needed.
+
+## Persistent delivery state
+
+From this parser directory, export BACKEND_URL (reachable from inside the container,
+including /api/v1) and PARSER_API_KEY, then run:
+
+```sh
+docker compose up -d --build
+docker compose logs -f parser
+```
+
+Compose creates the named volume kiko-vk-vacancies. Both scheduler and periodic
+initialize SQLite on startup and reuse its data across container replacements on
+the same host. For a one-shot deployment use `docker compose build` followed by
+`docker compose run --rm parser scheduler`. For plain docker run mount the same
+volume with `-v kiko-vk-vacancies:/var/lib/kiko`.
+
+The delivered_vacancies table stores the submitted JSON and confirmation time
+for each backend URL, source and external ID. Each confirmed batch commits in
+one transaction, including IDs the backend counted as duplicates. A later run
+scans listing pages and skips confirmed IDs before fetching details. This is
+collection of new IDs only. Preview runs ignore this database. Failed or
+unacknowledged batches remain eligible for retry. Concurrent runs may fetch the
+same ID before either commits. Backend deduplication handles repeated deliveries.
+
+Outside Docker the default database is `$XDG_STATE_HOME/kiko/vk.sqlite3`
+with `~/.local/state` as the default state directory. PARSER_STATE_DB overrides
+the file path. Keep the volume when redeploying; removing it starts a fresh scan.

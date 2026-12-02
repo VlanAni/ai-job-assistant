@@ -9,14 +9,21 @@ from .source import choices
 
 
 class VKParser(BaseParser):
-    def __init__(self, source, sink, batch_size=50, clock=lambda: datetime.now(UTC)):
+    def __init__(self, source, sink, batch_size=50, clock=lambda: datetime.now(UTC), *, state=None):
         super().__init__(sink, VacancyValidator(allowed_sources={"vk"}), batch_size)
         self.source = source
+        self.state = state
         self.clock = clock
         self.stale = 0
+        self.already_delivered = 0
+
+    async def on_batch_sent(self, batch, response):
+        if self.state is not None:
+            self.state.confirm(batch)
 
     async def parse(self, *, filters=None):
         self.stale = 0
+        self.already_delivered = 0
         selected = await self.source.resolve(filters or {})
         seen = set()
         for ids in product(*selected.values()):
@@ -27,6 +34,9 @@ class VKParser(BaseParser):
                 ):
                     continue
                 seen.add(row["id"])
+                if self.state is not None and self.state.contains(row["id"]):
+                    self.already_delivered += 1
+                    continue
                 response = await self.source.get(f"/vacancy/{row['id']}/")
                 now = self.clock()
                 item = vacancy(row, response.text, now)

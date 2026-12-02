@@ -1,8 +1,9 @@
 import io
 import json
 import os
+import sqlite3
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,6 +25,9 @@ SPEC = Path(__file__).resolve().parents[4] / "contracts/openapi/bundled/openapi.
 
 class ModeTests(unittest.TestCase):
     def setUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.db = Path(directory) / "state" / "vacancies.sqlite3"
+        self.detail_requests = []
         self.page = json.loads((FIXTURES / "list.json").read_text())
         self.detail = (FIXTURES / "detail.html").read_text().replace(
             "2026-11-12", datetime.now(UTC).date().isoformat()
@@ -40,12 +44,15 @@ class ModeTests(unittest.TestCase):
             if request.url.params["offset"] != "0":
                 return httpx.Response(503)
             return httpx.Response(200, json=self.page)
-        self.assertEqual(str(request.url), ORIGIN + "/vacancy/808/")
+        ids = [str(row["id"]) for row in self.page["results"]]
+        self.assertIn(str(request.url), [f"{ORIGIN}/vacancy/{key}/" for key in ids])
+        self.detail_requests.append(int(request.url.path.strip("/").split("/")[-1]))
         return httpx.Response(200, text=self.detail)
 
     def invoke(self, *args, credentials=False):
         out, err = io.StringIO(), io.StringIO()
         env = {"BACKEND_URL": "https://backend.test/api/v1", "PARSER_API_KEY": "fixture"} if credentials else {}
+        env["PARSER_STATE_DB"] = str(self.db)
         client_type = httpx.AsyncClient
         def client(**kwargs):
             return client_type(transport=httpx.MockTransport(self.serve), **kwargs)
@@ -58,6 +65,54 @@ class ModeTests(unittest.TestCase):
             except SystemExit as exc:
                 code = exc.code
         return code, out.getvalue(), err.getvalue()
+
+    def test_reopened_database_skips_only_confirmed_cards(self):
+        self.assertEqual(self.invoke("dev")[0], 0)
+        self.assertFalse(self.db.exists())
+        self.detail_requests.clear()
+        with patch.object(cli, "run_periodically", cli.run_once):
+            code, _, err = self.invoke("periodic", credentials=True)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.detail_requests, [808])
+        sent = json.loads(self.posts[0].content)["vacancies"][0]
+        with closing(sqlite3.connect(self.db)) as connection:
+            source, key, payload = connection.execute(
+                "SELECT source, external_id, payload FROM delivered_vacancies"
+            ).fetchone()
+        self.assertEqual((source, key, json.loads(payload)), ("vk", "808", sent))
+        self.assertEqual(self.invoke("scheduler", credentials=True)[0], 0)
+        self.assertEqual(self.detail_requests, [808])
+        self.assertEqual(len(self.posts), 1)
+
+        rows = self.page["results"]
+        rows.append({**rows[0], "id": 809})
+        self.assertEqual(self.invoke("scheduler", credentials=True)[0], 0)
+        self.assertEqual(self.detail_requests, [808, 809])
+        self.assertEqual(len(self.posts), 2)
+        self.assertEqual(len(self.invoke("dev")[1].splitlines()), 2)
+
+    def test_restart_after_partial_delivery(self):
+        rows = self.page["results"]
+        rows.append({**rows[0], "id": 809})
+        serve = self.serve
+
+        def fail_second_batch(request):
+            if request.url.host == "backend.test" and len(self.posts) == 1:
+                return httpx.Response(503)
+            return serve(request)
+
+        with patch.object(self, "serve", side_effect=fail_second_batch):
+            code, _, err = self.invoke("scheduler", "--batch-size", "1", credentials=True)
+        self.assertEqual(code, 1, err)
+        self.assertEqual(self.detail_requests, [808, 809])
+        self.detail_requests.clear()
+        self.response = {"inserted": 0, "ignored": 1}
+        self.assertEqual(self.invoke("scheduler", credentials=True)[0], 0)
+        self.assertEqual(self.detail_requests, [809])
+        self.assertEqual(self.invoke("scheduler", credentials=True)[0], 0)
+        self.assertEqual(self.detail_requests, [809])
+        with closing(sqlite3.connect(self.db)) as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM delivered_vacancies").fetchone(), (2,))
 
     def test_stdout_and_file(self):
         with TemporaryDirectory() as directory:
@@ -126,6 +181,7 @@ class ModeTests(unittest.TestCase):
         response_schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
         check_request = validator(request_schema)
         for city, expected_location in [({"id": 1, "name": "Москва"}, True), (None, False)]:
+            self.page["results"][0]["id"] += 1
             self.page["results"][0]["town"] = city
             code, out, err = self.invoke("scheduler", credentials=True)
             self.assertEqual((code, out), (0, ""), err)
