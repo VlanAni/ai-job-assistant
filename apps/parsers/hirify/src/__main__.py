@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import logging
+import sys
 
 from src.config import Settings
 from src.extractor.hirify_extractor import HirifyExtractor
@@ -18,9 +19,19 @@ logger = logging.getLogger("kiko.hirify_parser")
 async def main() -> None:
     parser = argparse.ArgumentParser(description="Kiko Hirify Vacancy Parser")
     parser.add_argument(
+        "--mode",
+        choices=["dev", "scheduler"],
+        default="dev",
+        help=(
+            "Run mode: 'dev' loops with poll interval for local development, "
+            "'scheduler' performs a single extraction pass and exits "
+            "(intended for external scheduler invocation)"
+        ),
+    )
+    parser.add_argument(
         "--run-once",
         action="store_true",
-        help="Run single extraction pass and exit",
+        help="Deprecated alias for '--mode scheduler'",
     )
     parser.add_argument(
         "--max-pages",
@@ -65,11 +76,16 @@ async def main() -> None:
         poll_interval_seconds=settings.poll_interval_seconds,
     )
 
+    mode = "scheduler" if args.run_once else args.mode
+
     try:
-        if args.run_once:
+        if mode == "scheduler":
             await runner.run_once()
         else:
             await runner.start()
+    except Exception:
+        logger.exception("Hirify parser terminated with an error")
+        sys.exit(1)
     finally:
         await sink.close()
         await state_store.close()
