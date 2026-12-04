@@ -1,13 +1,9 @@
 **
 !apps/
 !apps/parsers/
-!apps/parsers/base/
-!apps/parsers/base/README.md
-!apps/parsers/base/pyproject.toml
-!apps/parsers/base/parsers_base/
-!apps/parsers/base/parsers_base/**
 !apps/parsers/habr/
 !apps/parsers/habr/pyproject.toml
+!apps/parsers/habr/uv.lock
 !apps/parsers/habr/habr_parser/
 !apps/parsers/habr/habr_parser/**
 **/__pycache__/

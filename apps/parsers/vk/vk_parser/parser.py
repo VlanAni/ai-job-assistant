@@ -1,21 +1,50 @@
+import logging
 from datetime import UTC, datetime
 from itertools import product
 
-from parsers_base.parser.base import BaseParser
-from parsers_base.validation.rules import VACANCY_VALID_UP_TO
-from parsers_base.validation.validator import VacancyValidator
 from .detail import vacancy
+from .models import VACANCY_VALID_UP_TO, ParserStats
 from .source import choices
 
+logger = logging.getLogger(__name__)
 
-class VKParser(BaseParser):
+
+class VKParser:
     def __init__(self, source, sink, batch_size=50, clock=lambda: datetime.now(UTC), *, state=None):
-        super().__init__(sink, VacancyValidator(allowed_sources={"vk"}), batch_size)
+        if batch_size < 1:
+            raise ValueError("batch_size must be greater than 0")
+        self.sink = sink
+        self.batch_size = batch_size
         self.source = source
         self.state = state
         self.clock = clock
         self.stale = 0
         self.already_delivered = 0
+
+    async def run(self, *, filters=None) -> ParserStats:
+        stats = ParserStats()
+        batch = []
+        async for item in self.parse(filters=filters):
+            stats.extracted += 1
+            errors = item.validation_errors(datetime.now(UTC))
+            if errors:
+                stats.invalid += 1
+                logger.warning("Dropping invalid vacancy %s: %s", item.external_id, errors)
+                continue
+            stats.valid += 1
+            batch.append(item)
+            if len(batch) == self.batch_size:
+                await self._send_batch(batch, stats)
+                batch = []
+        if batch:
+            await self._send_batch(batch, stats)
+        return stats
+
+    async def _send_batch(self, batch, stats):
+        response = await self.sink.send_batch(batch)
+        await self.on_batch_sent(batch, response)
+        stats.inserted += response.inserted
+        stats.ignored += response.ignored
 
     async def on_batch_sent(self, batch, response):
         if self.state is not None:

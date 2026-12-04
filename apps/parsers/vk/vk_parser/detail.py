@@ -2,8 +2,7 @@ import re
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 
-from parsers_base.models.vacancy import CreateVacancyRequest, LocationDTO
-from parsers_base.validation.rules import MAX_DESCRIPTION_LEN
+from .models import MAX_DESCRIPTION_LEN, CreateVacancyRequest, LocationDTO
 from .source import ORIGIN
 
 VOID = set("area base br col embed hr img input link meta param source track wbr".split())

@@ -10,12 +10,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import httpx
-from parsers_base.delivery_state import DeliveryState
-from parsers_base.sink.base import SinkError
 
+from .delivery_state import DeliveryState
 from .filters import EMPLOYMENT, GRADES, build_query
 from .parser import HabrParser
-from .sink import VacancySink
+from .sink import SinkError, VacancySink
 from .site import ORIGIN, HabrSite
 
 

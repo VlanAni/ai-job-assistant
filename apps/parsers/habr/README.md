@@ -1,6 +1,6 @@
 # Habr Career parser
 
-From the repository root on the features/habr-parser branch:
+From the repository root:
 
 ```sh
 cd apps/parsers/habr
@@ -11,7 +11,7 @@ uv run habr-parser dev --list-filters --skill Python --location Москва
 uv run pytest -q
 ```
 
-uv creates .venv and installs the shared kiko-parsers-base package from ../base. The first sync resolves dependencies from the package index. Tests use HTTP mocks for both services and read the branch's bundled OpenAPI contract.
+uv creates .venv and installs the standalone Habr parser with its locked dependencies. The first sync downloads the locked dependencies. Tests use HTTP mocks for both services and read the branch's bundled OpenAPI contract.
 
 ## Execution modes
 
@@ -46,7 +46,7 @@ Skills and locations use /api/frontend/suggestions/{skills,locations} with the t
 
 ## Ingestion contract
 
-The source is habr. The parser inherits BaseParser, uses VacancyValidator with a source-specific whitelist, and emits CreateVacancyRequest. It reads the listing, follows each unique vacancy ID and reads the JobPosting JSON-LD from its detail page. The original datePosted controls the shared seven-day freshness window. A date without a time is interpreted as midnight Moscow time. Missing grades, expired records and unavailable work formats have separate summary counters. Descriptions are plain text capped at 2500 characters. The shared validator checks the minimum length of 300.
+The source is habr. HabrParser batches validated CreateVacancyRequest objects for delivery. It reads the listing, follows each unique vacancy ID and reads the JobPosting JSON-LD from its detail page. The original datePosted controls the seven-day freshness window. A date without a time is interpreted as midnight Moscow time. Missing grades, expired records and unavailable work formats have separate summary counters. Descriptions are plain text capped at 2500 characters. The validator checks the minimum length of 300.
 
 REMOTE represents a positive remote flag. A vacancy explicitly marked non-remote with a workplace is mapped to OFFICE. Habr's full_time and part_time are search criteria. The Kiko employment enum describes work arrangements. The parser omits incomplete salary ranges and predicted salaries. Location is included when both the city and country can be established. For multiple locations the first resolvable city is selected.
 
@@ -92,3 +92,12 @@ same ID before either commits. Backend deduplication handles repeated deliveries
 Outside Docker the default database is `$XDG_STATE_HOME/kiko/habr.sqlite3`
 with `~/.local/state` as the default state directory. PARSER_STATE_DB overrides
 the file path. Keep the volume when redeploying; removing it starts a fresh scan.
+
+## Local load test
+
+From this parser's directory, run `uv run --locked python ../benchmarks/standalone_delivery.py habr`.
+The default workload generates 20,017 vacancies, validates HTTP request bodies against
+OpenAPI and reopens a temporary SQLite database for each scheduler pass. It checks a
+repeat scan, a backend failure in the second new batch and recovery. Use `--count N`
+to change the initial workload. Output includes wall time and process peak RSS (Linux
+and macOS). Source delays are disabled in this mock benchmark.

@@ -73,6 +73,16 @@ class ParserTest(unittest.TestCase):
             code = cli.main(argv)
         return code, out.getvalue(), err.getvalue()
 
+    def test_invalid_salary_is_skipped_and_next_row_is_delivered(self):
+        row = self.listing["list"][0]
+        bad_salary = dict(row["salary"], to=1)
+        self.listing["list"] = [dict(row, salary=bad_salary), dict(row, id=102)]
+        code, out, err = self.invoke("scheduler")
+        self.assertEqual((code, out), (0, ""), err)
+        summary = json.loads(err.splitlines()[-1])
+        self.assertEqual((summary["invalid"], summary["valid"], summary["inserted"]), (1, 1, 1))
+        self.assertEqual([r["external_id"] for r in json.loads(self.posts[0].content)["vacancies"]], ["102"])
+
     def test_reopened_database_skips_only_confirmed_cards(self):
         self.assertEqual(self.invoke("dev")[0], 0)
         self.assertFalse(self.db.exists())

@@ -66,6 +66,15 @@ class ModeTests(unittest.TestCase):
                 code = exc.code
         return code, out.getvalue(), err.getvalue()
 
+    def test_invalid_title_is_skipped_and_next_row_is_delivered(self):
+        row = self.page["results"][0]
+        self.page.update(count=2, results=[dict(row, title="x"), dict(row, id=809)])
+        code, out, err = self.invoke("scheduler", credentials=True)
+        self.assertEqual((code, out), (0, ""), err)
+        summary = json.loads(err.splitlines()[-1])
+        self.assertEqual((summary["invalid"], summary["valid"], summary["inserted"]), (1, 1, 1))
+        self.assertEqual([r["external_id"] for r in json.loads(self.posts[0].content)["vacancies"]], ["809"])
+
     def test_reopened_database_skips_only_confirmed_cards(self):
         self.assertEqual(self.invoke("dev")[0], 0)
         self.assertFalse(self.db.exists())

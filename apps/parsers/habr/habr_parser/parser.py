@@ -1,15 +1,21 @@
+import logging
 from collections import Counter
 from datetime import UTC, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlsplit
 
-from parsers_base.models.vacancy import CreateVacancyRequest, LocationDTO, SalaryDTO
-from parsers_base.parser.base import BaseParser
-from parsers_base.validation.rules import MAX_DESCRIPTION_LEN, VACANCY_VALID_UP_TO
-from parsers_base.validation.validator import VacancyValidator
-
 from .filters import GRADES
+from .models import (
+    MAX_DESCRIPTION_LEN,
+    VACANCY_VALID_UP_TO,
+    CreateVacancyRequest,
+    LocationDTO,
+    ParserStats,
+    SalaryDTO,
+)
 from .site import ORIGIN
+
+logger = logging.getLogger(__name__)
 
 MOSCOW_TIME = timezone(timedelta(hours=3))
 GRADE_NAMES = {en.upper() for en, _ in GRADES.values()}
@@ -57,9 +63,12 @@ def posted_at(value):
     return published
 
 
-class HabrParser(BaseParser):
+class HabrParser:
     def __init__(self, site, sink, batch_size=50, *, state=None):
-        super().__init__(sink, VacancyValidator(allowed_sources={"habr"}), batch_size)
+        if batch_size < 1:
+            raise ValueError("batch_size must be greater than 0")
+        self.sink = sink
+        self.batch_size = batch_size
         self.site = site
         self.state = state
         self.skipped = Counter()
@@ -92,6 +101,31 @@ class HabrParser(BaseParser):
             if self.cities[code]:
                 return self.cities[code]
         return None
+
+    async def run(self, *, query, max_pages=None) -> ParserStats:
+        stats = ParserStats()
+        batch = []
+        async for item in self.parse(query=query, max_pages=max_pages):
+            stats.extracted += 1
+            errors = item.validation_errors(datetime.now(UTC))
+            if errors:
+                stats.invalid += 1
+                logger.warning("Dropping invalid vacancy %s: %s", item.external_id, errors)
+                continue
+            stats.valid += 1
+            batch.append(item)
+            if len(batch) == self.batch_size:
+                await self._send_batch(batch, stats)
+                batch = []
+        if batch:
+            await self._send_batch(batch, stats)
+        return stats
+
+    async def _send_batch(self, batch, stats):
+        response = await self.sink.send_batch(batch)
+        await self.on_batch_sent(batch, response)
+        stats.inserted += response.inserted
+        stats.ignored += response.ignored
 
     async def on_batch_sent(self, batch, response):
         if self.state is not None:
