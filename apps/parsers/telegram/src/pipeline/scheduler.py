@@ -32,12 +32,16 @@ class ScheduledRunner:
         cfg = ChannelsConfigFile.model_validate(data)
         return [c.username for c in cfg.channels if c.enabled]
 
-    async def run_once(self) -> None:
+    async def run_once(self) -> dict[str, int]:
         channels = self.load_channels()
         logger.info("Starting extraction run for %d channels", len(channels))
+        totals = {"extracted": 0, "transformed": 0, "inserted": 0}
         for channel in channels:
             try:
                 stats = await self.pipeline.process_channel(channel)
+                totals["extracted"] += stats["extracted"]
+                totals["transformed"] += stats["transformed"]
+                totals["inserted"] += stats["inserted"]
                 logger.info(
                     "Channel @%s: extracted %d, ingested %d",
                     channel,
@@ -46,12 +50,22 @@ class ScheduledRunner:
                 )
             except Exception:
                 logger.exception("Error processing channel @%s", channel)
+        logger.info(
+            "Telegram pass completed: extracted %d, transformed %d, inserted %d",
+            totals["extracted"],
+            totals["transformed"],
+            totals["inserted"],
+        )
+        return totals
 
     async def start(self) -> None:
         self._running = True
         logger.info("Starting scheduler loop (interval %d sec)", self.poll_interval)
         while self._running:
-            await self.run_once()
+            try:
+                await self.run_once()
+            except Exception:
+                logger.exception("Error during Telegram extraction run")
             logger.info("Sleeping for %d seconds...", self.poll_interval)
             await asyncio.sleep(self.poll_interval)
 
