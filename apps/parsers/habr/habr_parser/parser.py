@@ -1,0 +1,133 @@
+from collections import Counter
+from datetime import UTC, datetime, timedelta, timezone
+from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlsplit
+
+from parsers_base.models.vacancy import CreateVacancyRequest, LocationDTO, SalaryDTO
+from parsers_base.parser.base import BaseParser
+from parsers_base.validation.rules import MAX_DESCRIPTION_LEN, VACANCY_VALID_UP_TO
+from parsers_base.validation.validator import VacancyValidator
+
+from .filters import GRADES
+from .site import ORIGIN
+
+MOSCOW_TIME = timezone(timedelta(hours=3))
+GRADE_NAMES = {en.upper() for en, _ in GRADES.values()}
+
+
+class Description(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"br", "li", "p", "div", "h2", "h3", "h4"}:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag in {"li", "p", "div", "h2", "h3", "h4"}:
+            self.parts.append(" ")
+
+    def text(self, html):
+        self.feed(html)
+        self.close()
+        return " ".join("".join(self.parts).split())[:MAX_DESCRIPTION_LEN].rstrip()
+
+
+def salary_from(row):
+    salary = row.get("salary") or {}
+    low, high = salary.get("from"), salary.get("to")
+    currency = salary.get("currency")
+    if not all((isinstance(currency, str), salary.get("formatted"))):
+        return None
+    if type(low) is not int or type(high) is not int:
+        return None
+    currency = currency.upper()
+    return SalaryDTO(text=salary["formatted"], from_=low, to=high,
+                     currency="RUB" if currency == "RUR" else currency)
+
+
+def posted_at(value):
+    published = datetime.fromisoformat(value)
+    if published.tzinfo is None:
+        published = published.replace(tzinfo=MOSCOW_TIME)
+    return published
+
+
+class HabrParser(BaseParser):
+    def __init__(self, site, sink, batch_size=50, *, state=None):
+        super().__init__(sink, VacancyValidator(allowed_sources={"habr"}), batch_size)
+        self.site = site
+        self.state = state
+        self.skipped = Counter()
+        self.cities = {}
+
+    async def location(self, job, row):
+        places = job.get("jobLocation") or []
+        if isinstance(places, dict):
+            places = [places]
+        for place in places:
+            address = place.get("address")
+            if isinstance(address, dict):
+                city, country = address.get("addressLocality"), address.get("addressCountry")
+                if isinstance(country, dict):
+                    country = country.get("name")
+                if city and country:
+                    return LocationDTO(text=f"{city}, {country}", city=city, country=country)
+        for item in row.get("locations") or []:
+            city = item["title"]
+            ids = parse_qs(urlsplit(item["href"]).query).get("city_id", [])
+            if len(ids) != 1:
+                continue
+            code = "c_" + ids[0]
+            if code not in self.cities:
+                options = await self.site.suggestions("locations", city)
+                country = next((opt["subtitle"].split(",")[0].strip() for opt in options
+                                if opt["value"] == code and opt.get("subtitle")), None)
+                self.cities[code] = (LocationDTO(text=f"{city}, {country}", city=city, country=country)
+                                     if country else None)
+            if self.cities[code]:
+                return self.cities[code]
+        return None
+
+    async def on_batch_sent(self, batch, response):
+        if self.state is not None:
+            self.state.confirm(batch)
+
+    async def parse(self, *, query, max_pages=None):
+        async for row in self.site.listings(query, max_pages):
+            vacancy_id = str(row["id"])
+            if self.state is not None and self.state.contains(vacancy_id):
+                self.skipped["already_delivered"] += 1
+                continue
+            grade = (row.get("qualification") or "").upper()
+            if grade not in GRADE_NAMES:
+                self.skipped["missing_grade"] += 1
+                continue
+            job = await self.site.posting(vacancy_id)
+            if job is None:
+                self.skipped["removed"] += 1
+                continue
+            now = datetime.now(UTC)
+            published = posted_at(job["datePosted"])
+            if published < now - VACANCY_VALID_UP_TO:
+                self.skipped["stale"] += 1
+                continue
+            remote = row.get("remoteWork")
+            if remote is True or job.get("jobLocationType") == "TELECOMMUTE":
+                employment = ["REMOTE"]
+            elif remote is False and job.get("jobLocation"):
+                employment = ["OFFICE"]
+            else:
+                self.skipped["missing_work_format"] += 1
+                continue
+            yield CreateVacancyRequest(
+                external_id=vacancy_id, source="habr", title=row["title"].strip(),
+                company=(row.get("company") or {}).get("title"), grade=grade,
+                employment_types=employment, salary=salary_from(row),
+                location=await self.location(job, row), description=Description().text(job["description"]),
+                url=f"{ORIGIN}/vacancies/{vacancy_id}", published_at=published, parsed_at=now,
+            )
