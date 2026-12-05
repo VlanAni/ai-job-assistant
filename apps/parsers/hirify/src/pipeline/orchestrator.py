@@ -27,6 +27,26 @@ class ETLPipeline:
         self.state_store = state_store
         self.batch_size = batch_size
 
+    async def _flush_batch(
+        self,
+        vacancies: list[CreateVacancyRequest],
+        job_ids: list[str],
+        highest_id: int,
+        committed_checkpoint: int,
+    ) -> tuple[int, int]:
+        if not vacancies:
+            return 0, committed_checkpoint
+        resp = await self.sink.send_batch(vacancies)
+        for job_id in job_ids:
+            await self.state_store.mark_job_seen(job_id)
+        if highest_id > committed_checkpoint:
+            await self.state_store.commit_checkpoint("hirify", highest_id)
+            committed_checkpoint = highest_id
+            logger.info("Committed watermark for Hirify: %d", highest_id)
+        vacancies.clear()
+        job_ids.clear()
+        return resp.inserted, committed_checkpoint
+
     async def run(self, max_pages: int = 5) -> dict[str, int]:
         checkpoint = await self.state_store.get_checkpoint("hirify")
         logger.info("Hirify watermark is %d", checkpoint)
@@ -34,7 +54,9 @@ class ETLPipeline:
         extracted_count = 0
         valid_count = 0
         transformed_vacancies: list[CreateVacancyRequest] = []
+        pending_job_ids: list[str] = []
         highest_id = checkpoint
+        committed_checkpoint = checkpoint
         total_inserted = 0
 
         async for raw_job in self.extractor.fetch_jobs(max_pages=max_pages):
@@ -63,19 +85,27 @@ class ETLPipeline:
 
             valid_count += 1
             transformed_vacancies.append(vacancy)
-            await self.state_store.mark_job_seen(raw_job.job_id)
+            pending_job_ids.append(raw_job.job_id)
 
             if len(transformed_vacancies) >= self.batch_size:
-                resp = await self.sink.send_batch(transformed_vacancies)
-                total_inserted += resp.inserted
-                transformed_vacancies.clear()
+                inserted, committed_checkpoint = await self._flush_batch(
+                    transformed_vacancies,
+                    pending_job_ids,
+                    highest_id,
+                    committed_checkpoint,
+                )
+                total_inserted += inserted
 
         if transformed_vacancies:
-            resp = await self.sink.send_batch(transformed_vacancies)
-            total_inserted += resp.inserted
-            transformed_vacancies.clear()
+            inserted, committed_checkpoint = await self._flush_batch(
+                transformed_vacancies,
+                pending_job_ids,
+                highest_id,
+                committed_checkpoint,
+            )
+            total_inserted += inserted
 
-        if highest_id > checkpoint:
+        if highest_id > committed_checkpoint:
             await self.state_store.commit_checkpoint("hirify", highest_id)
             logger.info("Committed watermark for Hirify: %d", highest_id)
 
