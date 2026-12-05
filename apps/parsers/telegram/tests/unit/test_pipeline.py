@@ -191,3 +191,82 @@ channels:
     assert not runner._running
 
     await store.close()
+
+
+@pytest.mark.asyncio
+async def test_etl_pipeline_does_not_commit_checkpoint_on_sink_failure(tmp_path: Path) -> None:
+    now = datetime.now(UTC)
+    posts = [
+        RawPost(
+            channel_username="test_chan",
+            message_id=10,
+            text="Ищем Senior Python Developer на удаленку!",
+            date=now - timedelta(hours=1),
+            url="https://t.me/test_chan/10",
+        ),
+    ]
+
+    extractor = MockExtractor(posts)
+    transformer = PostParser(llm_extractor=create_mock_llm())
+    sink = AsyncMock(spec=BaseSink)
+    sink.send_batch.side_effect = RuntimeError("backend unavailable")
+    store = SqliteStateStore(tmp_path / "state.sqlite")
+    await store.initialize()
+
+    pipeline = ETLPipeline(
+        extractor=extractor,
+        transformer=transformer,
+        sink=sink,
+        state_store=store,
+    )
+
+    with pytest.raises(RuntimeError, match="backend unavailable"):
+        await pipeline.process_channel("test_chan")
+
+    assert await store.get_checkpoint("test_chan") == 0
+    await store.close()
+
+
+@pytest.mark.asyncio
+async def test_etl_pipeline_commits_checkpoint_per_successful_batch(tmp_path: Path) -> None:
+    now = datetime.now(UTC)
+    posts = [
+        RawPost(
+            channel_username="test_chan",
+            message_id=1,
+            text="Ищем Senior Python Developer на удаленку!",
+            date=now - timedelta(hours=2),
+            url="https://t.me/test_chan/1",
+        ),
+        RawPost(
+            channel_username="test_chan",
+            message_id=2,
+            text="Ищем Senior Python Developer на удаленку!",
+            date=now - timedelta(hours=1),
+            url="https://t.me/test_chan/2",
+        ),
+    ]
+
+    extractor = MockExtractor(posts)
+    transformer = PostParser(llm_extractor=create_mock_llm())
+    sink = AsyncMock(spec=BaseSink)
+    sink.send_batch.side_effect = [
+        BatchCreateVacanciesResponse(inserted=1, ignored=0),
+        RuntimeError("batch 2 failed"),
+    ]
+    store = SqliteStateStore(tmp_path / "state.sqlite")
+    await store.initialize()
+
+    pipeline = ETLPipeline(
+        extractor=extractor,
+        transformer=transformer,
+        sink=sink,
+        state_store=store,
+        batch_size=1,
+    )
+
+    with pytest.raises(RuntimeError, match="batch 2 failed"):
+        await pipeline.process_channel("test_chan")
+
+    assert await store.get_checkpoint("test_chan") == 1
+    await store.close()
