@@ -1,0 +1,48 @@
+Metadata-Version: 2.4
+Name: kiko-yandex-parser
+Version: 0.1.0
+Summary: ETL parser for Yandex Careers vacancies using Scrapling and Kiko Core Backend
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: scrapling>=0.5
+Requires-Dist: pydantic>=2.7.0
+Requires-Dist: pydantic-settings>=2.2.0
+Requires-Dist: httpx>=0.27.0
+Requires-Dist: aiosqlite>=0.20.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0.0; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.23.0; extra == "dev"
+Requires-Dist: respx>=0.21.0; extra == "dev"
+Requires-Dist: ruff>=0.4.0; extra == "dev"
+Requires-Dist: mypy>=1.9.0; extra == "dev"
+
+# Yandex Careers Vacancy Parser Service (`apps/parsers/yandex`)
+
+ETL parser for scraping job vacancies from Yandex Careers (`https://yandex.ru/jobs`) using Scrapling and ingesting them into Kiko Core Backend.
+
+## Features
+- **ETL Pipeline**: Independent Extractor, Transformer, Validator, Sink, and Storage layers.
+- **Scrapling Engine**: Robust HTTP fetching with Chrome TLS impersonation and HTML parsing.
+- **Sitemap-driven Discovery**: Automatically discovers all active vacancies via `https://yandex.ru/jobs/api/sitemap/vacancies.xml`.
+- **Structured Schema.org Extraction**: Parses native `JobPosting` JSON-LD blocks directly from vacancy pages.
+- **Contract-first**: Full compliance with OpenAPI `POST /api/v1/vacancies/batch` and `X-Parser-Api-Key`.
+- **Watermarking**: SQLite checkpoint tracking (`seen_vacancies`) ensuring idempotent extraction with zero network overhead for unchanged vacancies.
+
+## Local Setup
+```bash
+pip install -e ".[dev]"
+cp .env.example .env
+python -m src --run-once
+```
+
+## Running Tests & Quality Checks
+```bash
+pytest
+ruff check .
+mypy src
+```
+
+## Live Verification Script
+```bash
+python scripts/test_live_parsing.py
+```

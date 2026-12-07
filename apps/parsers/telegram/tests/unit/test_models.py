@@ -330,7 +330,7 @@ def test_raw_post() -> None:
             {},
             "",
             Path("data/state.sqlite"),
-            "meta-llama/llama-3.3-70b-instruct:free",
+            "nvidia/nemotron-3.5-lightning:free",
         ),
         (
             {
@@ -349,7 +349,7 @@ def test_raw_post() -> None:
             },
             "parser_secret",
             Path("storage/sqlite.db"),
-            "meta-llama/llama-3.3-70b-instruct:free",
+            "nvidia/nemotron-3.5-lightning:free",
         ),
     ],
 )
