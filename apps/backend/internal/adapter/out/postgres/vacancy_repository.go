@@ -16,8 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-var _ port.VacancyRepository = (*VacancyRepository)(nil)
-
 type VacancyRepository struct {
 	BaseRepository
 }
