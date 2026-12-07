@@ -135,6 +135,65 @@ async def test_backend_api_sink_raises_sink_error_on_connection_failure() -> Non
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("status_code", [201, 202])
+async def test_backend_api_sink_rejects_non_200_2xx(status_code: int) -> None:
+    backend_url = "http://backend.local/api/v1"
+    vacancy = _create_sample_vacancy()
+
+    with respx.mock(base_url=backend_url) as respx_mock:
+        respx_mock.post("/vacancies/batch").respond(
+            status_code=status_code,
+            json={"inserted": 1, "ignored": 0},
+        )
+        sink = BackendApiSink(backend_url=backend_url, parser_api_key="key")
+        with pytest.raises(SinkError):
+            await sink.send_batch([vacancy])
+        await sink.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"inserted": 0, "ignored": 0},
+        {"inserted": 2, "ignored": 0},
+        {"inserted": "1", "ignored": 0},
+        {"inserted": 1.5, "ignored": 0},
+        {"inserted": True, "ignored": 0},
+        {"inserted": -1, "ignored": 2},
+        {"inserted": 1},
+        {"detail": "error"},
+    ],
+)
+async def test_backend_api_sink_rejects_incomplete_confirmation(payload: dict) -> None:
+    backend_url = "http://backend.local/api/v1"
+    vacancy = _create_sample_vacancy()
+
+    with respx.mock(base_url=backend_url) as respx_mock:
+        respx_mock.post("/vacancies/batch").respond(status_code=200, json=payload)
+        sink = BackendApiSink(backend_url=backend_url, parser_api_key="key")
+        with pytest.raises(SinkError):
+            await sink.send_batch([vacancy])
+        await sink.close()
+
+
+@pytest.mark.asyncio
+async def test_backend_api_sink_accepts_confirmed_duplicate() -> None:
+    backend_url = "http://backend.local/api/v1"
+    vacancy = _create_sample_vacancy()
+
+    with respx.mock(base_url=backend_url) as respx_mock:
+        respx_mock.post("/vacancies/batch").respond(
+            status_code=200, json={"inserted": 0, "ignored": 1}
+        )
+        sink = BackendApiSink(backend_url=backend_url, parser_api_key="key")
+        resp = await sink.send_batch([vacancy])
+        assert resp.inserted == 0
+        assert resp.ignored == 1
+        await sink.close()
+
+
+@pytest.mark.asyncio
 async def test_backend_api_sink_context_manager() -> None:
     backend_url = "http://backend.local/api/v1"
 
