@@ -126,16 +126,20 @@ class JobParser(BaseTransformer):
         to_val = salary_data.get("to") or salary_data.get("max")
         currency = salary_data.get("currency")
         gross = salary_data.get("gross")
-        if from_val is not None or to_val is not None:
-            return SalaryDTO.model_validate(
-                {
-                    "from": int(from_val) if from_val is not None else None,
-                    "to": int(to_val) if to_val is not None else None,
-                    "currency": str(currency)[:3].upper() if currency else None,
-                    "gross": bool(gross) if gross is not None else None,
-                }
-            )
-        return None
+        if from_val is None or to_val is None or not currency:
+            return None
+        from_int = int(from_val)
+        to_int = int(to_val)
+        currency_str = str(currency)[:3].upper()
+        return SalaryDTO.model_validate(
+            {
+                "text": f"{from_int}-{to_int} {currency_str}",
+                "from": from_int,
+                "to": to_int,
+                "currency": currency_str,
+                "gross": bool(gross) if gross is not None else None,
+            }
+        )
 
     async def transform(self, raw_job: RawHirifyJob) -> CreateVacancyRequest | None:
         nuxt = self._extract_nuxt_data(raw_job.html)
@@ -195,8 +199,12 @@ class JobParser(BaseTransformer):
             if isinstance(remote_restrictions, list) and remote_restrictions:
                 country_name = str(remote_restrictions[0])
 
-            if city_name or country_name:
-                location_dto = LocationDTO(city=city_name, country=country_name)
+            if city_name and country_name:
+                location_dto = LocationDTO(
+                    text=f"{city_name}, {country_name}",
+                    city=city_name,
+                    country=country_name,
+                )
 
             created_str = nuxt.get("created_at")
             if created_str and isinstance(created_str, str):
