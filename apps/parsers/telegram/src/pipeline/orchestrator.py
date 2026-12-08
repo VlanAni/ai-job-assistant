@@ -24,6 +24,23 @@ class ETLPipeline:
         self.state_store = state_store
         self.batch_size = batch_size
 
+    async def _flush_batch(
+        self,
+        channel: str,
+        vacancies: list[CreateVacancyRequest],
+        highest_message_id: int,
+        committed_checkpoint: int,
+    ) -> tuple[int, int]:
+        if not vacancies:
+            return 0, committed_checkpoint
+        resp = await self.sink.send_batch(vacancies)
+        if highest_message_id > committed_checkpoint:
+            await self.state_store.commit_checkpoint(channel, highest_message_id)
+            committed_checkpoint = highest_message_id
+            logger.info("Committed watermark for @%s: %d", channel, highest_message_id)
+        vacancies.clear()
+        return resp.inserted, committed_checkpoint
+
     async def process_channel(self, channel: str) -> dict[str, int]:
         clean_channel = channel.lstrip("@")
         checkpoint = await self.state_store.get_checkpoint(clean_channel)
@@ -33,6 +50,7 @@ class ETLPipeline:
         transformed_count = 0
         transformed_vacancies: list[CreateVacancyRequest] = []
         highest_message_id = checkpoint
+        committed_checkpoint = checkpoint
         total_inserted = 0
 
         async for post in self.extractor.fetch_posts(clean_channel, since_message_id=checkpoint):
@@ -45,16 +63,24 @@ class ETLPipeline:
                 transformed_count += 1
 
             if len(transformed_vacancies) >= self.batch_size:
-                resp = await self.sink.send_batch(transformed_vacancies)
-                total_inserted += resp.inserted
-                transformed_vacancies.clear()
+                inserted, committed_checkpoint = await self._flush_batch(
+                    clean_channel,
+                    transformed_vacancies,
+                    highest_message_id,
+                    committed_checkpoint,
+                )
+                total_inserted += inserted
 
         if transformed_vacancies:
-            resp = await self.sink.send_batch(transformed_vacancies)
-            total_inserted += resp.inserted
-            transformed_vacancies.clear()
+            inserted, committed_checkpoint = await self._flush_batch(
+                clean_channel,
+                transformed_vacancies,
+                highest_message_id,
+                committed_checkpoint,
+            )
+            total_inserted += inserted
 
-        if highest_message_id > checkpoint:
+        if highest_message_id > committed_checkpoint:
             await self.state_store.commit_checkpoint(clean_channel, highest_message_id)
             logger.info("Committed watermark for @%s: %d", clean_channel, highest_message_id)
 

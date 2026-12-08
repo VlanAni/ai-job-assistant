@@ -1,0 +1,16 @@
+name: kiko-yandex
+services:
+  parser:
+    build: .
+    image: kiko-yandex-parser
+    restart: unless-stopped
+    environment:
+      - BACKEND_URL
+      - PARSER_API_KEY
+      - YANDEX_INTERVAL_SECONDS
+    volumes:
+      - vacancies:/var/lib/kiko
+
+volumes:
+  vacancies:
+    name: kiko-yandex-vacancies

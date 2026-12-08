@@ -1,0 +1,10 @@
+**
+!apps/
+!apps/parsers/
+!apps/parsers/habr/
+!apps/parsers/habr/pyproject.toml
+!apps/parsers/habr/uv.lock
+!apps/parsers/habr/habr_parser/
+!apps/parsers/habr/habr_parser/**
+**/__pycache__/
+**/*.pyc
