@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_serializer
 
 
 class SalaryDTO(BaseModel):
@@ -37,6 +37,14 @@ class CreateVacancyRequest(BaseModel):
     published_at: datetime
     parsed_at: datetime
     raw_text: str | None = None
+
+    @field_serializer("grade")
+    def _serialize_grade(self, value: str) -> str:
+        return value.upper()
+
+    @field_serializer("employment_types")
+    def _serialize_employment_types(self, value: list[str]) -> list[str]:
+        return [item.upper() for item in value]
 
 
 class BatchCreateVacanciesRequest(BaseModel):

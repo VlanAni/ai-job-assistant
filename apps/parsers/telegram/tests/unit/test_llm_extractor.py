@@ -6,6 +6,7 @@ import pytest
 from respx import MockRouter
 
 from src.transformer import LlmExtractor
+from src.transformer.llm_extractor import LlmTransientError
 
 VACANCY_PAYLOAD = {
     "is_vacancy": True,
@@ -72,59 +73,50 @@ TEST_CASES = [
         "Not a vacancy",
         None,
     ),
+]
+
+TRANSIENT_ERROR_CASES = [
     (
         "error_malformed_json_syntax",
         200,
         {"choices": [{"message": {"content": "{ invalid json "}}]},
         None,
-        False,
         "Failed to parse LLM JSON response",
-        None,
     ),
     (
         "error_non_json_response",
         200,
         {"choices": [{"message": {"content": "I am an AI and this is plain text."}}]},
         None,
-        False,
         "Failed to parse LLM JSON response",
-        None,
     ),
     (
         "error_non_dict_json",
         200,
         {"choices": [{"message": {"content": "[1, 2, 3]"}}]},
         None,
-        False,
         "Failed to parse LLM JSON response",
-        None,
     ),
     (
         "error_missing_choices_field",
         200,
         {"error": "something"},
         None,
-        False,
         "Failed to parse LLM JSON response",
-        None,
     ),
     (
         "error_http_500",
         500,
         {"error": "Internal Server Error"},
         None,
-        False,
         "LLM request error:",
-        None,
     ),
     (
         "error_network_timeout",
         None,
         None,
         httpx.ConnectTimeout("Connection timeout to LLM service"),
-        False,
         "LLM request error:",
-        None,
     ),
 ]
 
@@ -179,6 +171,47 @@ async def test_llm_extractor_table_driven(
         assert result.data == expected_data
     else:
         assert result.data is None
+
+
+@pytest.mark.parametrize(
+    (
+        "case_name",
+        "status_code",
+        "json_body",
+        "side_effect",
+        "expected_reason_substr",
+    ),
+    TRANSIENT_ERROR_CASES,
+)
+async def test_llm_extractor_transient_errors_raise(
+    respx_mock: MockRouter,
+    case_name: str,
+    status_code: int | None,
+    json_body: dict[str, Any] | None,
+    side_effect: Exception | None,
+    expected_reason_substr: str,
+) -> None:
+    base_url = "https://llm.example.com/v1"
+    api_url = f"{base_url}/chat/completions"
+    if side_effect is not None:
+        route = respx_mock.post(api_url).mock(side_effect=side_effect)
+    else:
+        assert status_code is not None
+        route = respx_mock.post(api_url).mock(
+            return_value=httpx.Response(status_code=status_code, json=json_body)
+        )
+
+    extractor = LlmExtractor(
+        api_key="test-api-key",
+        base_url=base_url,
+        model="test-model",
+    )
+    with pytest.raises(LlmTransientError) as exc_info:
+        await extractor.extract("Looking for Senior Python Developer")
+    await extractor.close()
+
+    assert route.called
+    assert expected_reason_substr in str(exc_info.value)
 
 
 async def test_llm_extractor_request_payload_and_headers(respx_mock: MockRouter) -> None:
