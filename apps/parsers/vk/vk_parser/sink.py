@@ -1,10 +1,13 @@
 import json
 
-from parsers_base.models.vacancy import BatchCreateVacanciesResponse
-from parsers_base.sink.base import BaseSink, SinkError
+from .models import BatchCreateVacanciesResponse
 
 
-class VacancySink(BaseSink):
+class SinkError(Exception):
+    pass
+
+
+class VacancySink:
     def __init__(self, client=None, preview=None):
         if (client is None) == (preview is None):
             raise ValueError("Select exactly one delivery mode")
@@ -28,7 +31,7 @@ class VacancySink(BaseSink):
         counts = [data.get(key) for key in ("inserted", "ignored")]
         if any(type(n) is not int or n < 0 for n in counts) or sum(counts) != len(rows):
             raise SinkError("Backend returned inconsistent batch counts")
-        return BatchCreateVacanciesResponse.model_validate(data)
+        return BatchCreateVacanciesResponse(inserted=data["inserted"], ignored=data["ignored"])
 
     async def close(self):
         if self.client is not None:

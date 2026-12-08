@@ -1,6 +1,6 @@
 # VK Careers parser
 
-From the repository root, enter the parser directory and sync its environment. uv creates `.venv` and installs the shared parser package from `../base`.
+From the repository root, enter the parser directory and sync its environment. uv creates `.venv` and installs the standalone VK parser with its locked dependencies.
 
 ```bash
 cd apps/parsers/vk
@@ -35,9 +35,9 @@ The examples and response shapes come from [captured VK listing data](https://gi
 
 ## Delivery and scheduling
 
-The implementation inherits batching and validation from BaseParser. It submits JSON with a vacancies array to POST /api/v1/vacancies/batch using X-Parser-Api-Key. The source is vk and external_id is the VK vacancy ID. The VK sink omits absent optional objects when serializing to match the OpenAPI request schema. A successful batch accounts for every record through inserted and ignored. A failed run can have delivered earlier batches. Repeating the same selection relies on backend deduplication by (source, external_id).
+VKParser validates each vacancy and sends batches through its configured sink. It submits JSON with a vacancies array to POST /api/v1/vacancies/batch using X-Parser-Api-Key. The source is vk and external_id is the VK vacancy ID. The VK sink omits absent optional objects when serializing to match the OpenAPI request schema. A successful batch accounts for every record through inserted and ignored. A failed run can have delivered earlier batches. Repeating the same selection relies on backend deduplication by (source, external_id).
 
-Dates without a time are interpreted at midnight UTC. Records older than the shared seven-day freshness window are counted under stale. Missing or ambiguous grades and unknown work formats go through shared validation. City is sent when the country is present or the VK city ID and label identify Moscow or Saint Petersburg. Missing detail markup fails the run so the scheduler can report source changes.
+Dates without a time are interpreted at midnight UTC. Records older than the seven-day freshness window are counted under stale. Missing or ambiguous grades and unknown work formats go through validation. City is sent when the country is present or the VK city ID and label identify Moscow or Saint Petersburg. Missing detail markup fails the run so the scheduler can report source changes.
 
 The dev command emits one UTF-8 JSON vacancy per line to stdout by default. Use --output FILE to replace a file atomically after a successful run. Errors and the collection summary go to stderr. With stdout, records already printed remain visible if a later request fails. Developer monitoring needs no backend credentials. For compatibility, running without a subcommand delivers to the backend, and the original --dry-run and --list-filters flags select dev mode. Completed collection runs print a JSON summary to stderr. In preview mode valid counts the output records. Exit 0 means completion, including an empty selection or an all-duplicate run. Exit 1 indicates a source, mapping or delivery error. Exit 2 indicates invalid CLI configuration. Exit 3 indicates that validation rejected every fresh candidate. For a partially valid run inspect invalid in the summary.
 
@@ -57,7 +57,7 @@ The OpenAPI test in tests/test_modes.py uses PyYAML and jsonschema in the test e
 
 ## Container deployment
 
-Build from the monorepo root so uv can install both local Python packages with production dependencies. The runtime stage copies the virtual environment into a fresh slim Python image and runs them as UID/GID 65532.
+Build from the monorepo root so uv can install the VK parser with its locked production dependencies. The runtime stage copies the virtual environment into a fresh slim Python image and runs them as UID/GID 65532.
 
 ```bash
 docker build -f apps/parsers/vk/Dockerfile -t kiko-vk-parser .
@@ -105,3 +105,12 @@ same ID before either commits. Backend deduplication handles repeated deliveries
 Outside Docker the default database is `$XDG_STATE_HOME/kiko/vk.sqlite3`
 with `~/.local/state` as the default state directory. PARSER_STATE_DB overrides
 the file path. Keep the volume when redeploying; removing it starts a fresh scan.
+
+## Local load test
+
+From this parser's directory, run `uv run --locked python ../benchmarks/standalone_delivery.py vk`.
+The default workload generates 20,017 vacancies, validates HTTP request bodies against
+OpenAPI and reopens a temporary SQLite database for each scheduler pass. It checks a
+repeat scan, a backend failure in the second new batch and recovery. Use `--count N`
+to change the initial workload. Output includes wall time and process peak RSS (Linux
+and macOS). Source delays are disabled in this mock benchmark.

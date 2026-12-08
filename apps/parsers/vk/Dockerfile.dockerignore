@@ -1,8 +1,10 @@
 **
-!apps/parsers/base/pyproject.toml
-!apps/parsers/base/README.md
-!apps/parsers/base/parsers_base/**
+!apps/
+!apps/parsers/
+!apps/parsers/vk/
 !apps/parsers/vk/pyproject.toml
+!apps/parsers/vk/uv.lock
+!apps/parsers/vk/vk_parser/
 !apps/parsers/vk/vk_parser/**
-**/__pycache__
+**/__pycache__/
 **/*.pyc

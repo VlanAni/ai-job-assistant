@@ -10,11 +10,10 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import httpx
-from parsers_base.delivery_state import DeliveryState
-from parsers_base.sink.base import SinkError
 
+from .delivery_state import DeliveryState
 from .parser import VKParser
-from .sink import VacancySink
+from .sink import SinkError, VacancySink
 from .source import FIELDS, ORIGIN, VKSource
 
 
