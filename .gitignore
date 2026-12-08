@@ -24,6 +24,7 @@ data/logs/*
 apps/parsers/telegram/data/sessions/
 apps/parsers/telegram/data/output/
 apps/parsers/telegram/data/*.sqlite
+apps/parsers/hirify/data/*.sqlite
 
 # Python
 __pycache__/
