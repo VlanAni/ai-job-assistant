@@ -1,0 +1,35 @@
+runners:
+  vk: http://runner-vk:8000
+  habr: http://runner-habr:8000
+  yandex: http://runner-yandex:8000
+  telegram: http://runner-telegram:8000
+  hirify: http://runner-hirify:8000
+
+interval_minutes:
+  vk: 5
+  habr: 5
+  yandex: 5
+  telegram: 5
+  hirify: 5
+
+jobs:
+  vk:
+    - id: vk-fixture
+      params:
+        city: [Amsterdam, Москва]
+  habr:
+    - id: habr-fixture
+      params:
+        max_pages: 1
+  yandex:
+    - id: yandex-fixture
+      params:
+        text: fixture query
+        fast_track: true
+  telegram:
+    - id: telegram-fixture
+      params: {}
+  hirify:
+    - id: hirify-fixture
+      params:
+        max_pages: 2

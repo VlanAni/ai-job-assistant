@@ -20,9 +20,11 @@ class VKParser:
         self.clock = clock
         self.stale = 0
         self.already_delivered = 0
+        self.stats = ParserStats()
 
     async def run(self, *, filters=None) -> ParserStats:
-        stats = ParserStats()
+        self.stats = ParserStats()
+        stats = self.stats
         batch = []
         async for item in self.parse(filters=filters):
             stats.extracted += 1
@@ -42,9 +44,9 @@ class VKParser:
 
     async def _send_batch(self, batch, stats):
         response = await self.sink.send_batch(batch)
-        await self.on_batch_sent(batch, response)
         stats.inserted += response.inserted
         stats.ignored += response.ignored
+        await self.on_batch_sent(batch, response)
 
     async def on_batch_sent(self, batch, response):
         if self.state is not None:

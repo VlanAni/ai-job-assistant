@@ -1,7 +1,10 @@
 import argparse
 import asyncio
+import json
 import logging
+import os
 import sys
+from pathlib import Path
 
 from src.config import Settings
 from src.extractor.hirify_extractor import HirifyExtractor
@@ -77,6 +80,7 @@ async def main() -> None:
     )
 
     mode = "scheduler" if args.run_once else args.mode
+    result_path = os.getenv("KIKO_RUN_RESULT_FILE") if mode == "scheduler" else None
 
     try:
         if mode == "scheduler":
@@ -87,9 +91,17 @@ async def main() -> None:
         logger.exception("Hirify parser terminated with an error")
         sys.exit(1)
     finally:
-        await sink.close()
-        await state_store.close()
-        logger.info("Hirify parser service stopped cleanly.")
+        try:
+            await sink.close()
+            await state_store.close()
+            logger.info("Hirify parser service stopped cleanly.")
+        finally:
+            if result_path:
+                result = {
+                    "inserted": sink.confirmed_inserted,
+                    "ignored": sink.confirmed_ignored,
+                }
+                Path(result_path).write_text(json.dumps(result), encoding="utf-8")
 
 
 if __name__ == "__main__":

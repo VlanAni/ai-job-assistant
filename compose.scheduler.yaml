@@ -1,0 +1,135 @@
+x-runner-defaults: &runner-defaults
+  restart: unless-stopped
+  networks:
+    - scheduler_runners
+    - parser_backend
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=2).close()
+    interval: 10s
+    timeout: 3s
+    retries: 5
+    start_period: 5s
+
+x-parser-environment: &parser-environment
+  BACKEND_URL: ${BACKEND_URL:-http://backend:8080/api/v1}
+  PARSER_API_KEY: ${PARSER_API_KEY:?set PARSER_API_KEY}
+
+services:
+  scheduler:
+    build:
+      context: ./apps/scheduler/core
+    restart: unless-stopped
+    environment:
+      SCHEDULER_CONFIGURATION_PATH: /etc/kiko/scheduler.yaml
+    volumes:
+      - type: bind
+        source: ${KIKO_SCHEDULER_CONFIG:-./apps/scheduler/config/scheduler.yaml}
+        target: /etc/kiko/scheduler.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - scheduler_runners
+    depends_on:
+      runner-vk:
+        condition: service_healthy
+      runner-habr:
+        condition: service_healthy
+      runner-yandex:
+        condition: service_healthy
+      runner-telegram:
+        condition: service_healthy
+      runner-hirify:
+        condition: service_healthy
+
+  runner-vk:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: vk
+    environment:
+      <<: *parser-environment
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - vk_state:/var/lib/kiko
+
+  runner-habr:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: habr
+    environment:
+      <<: *parser-environment
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - habr_state:/var/lib/kiko
+
+  runner-yandex:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: yandex
+    environment:
+      <<: *parser-environment
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - yandex_state:/var/lib/kiko
+
+  runner-telegram:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: telegram
+    environment:
+      <<: *parser-environment
+      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
+      TG_SESSION_PATH: /var/lib/kiko/telegram.session
+      TG_API_ID:
+      TG_API_HASH:
+      TG_PHONE:
+      LLM_API_KEY: ${LLM_API_KEY:-${OPENROUTER_API_KEY:-}}
+      LLM_BASE_URL:
+      LLM_MODEL:
+      LLM_TIMEOUT:
+    volumes:
+      - telegram_state:/var/lib/kiko
+
+  runner-hirify:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: hirify
+    environment:
+      <<: *parser-environment
+      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
+    volumes:
+      - hirify_state:/var/lib/kiko
+
+networks:
+  scheduler_runners:
+    driver: bridge
+    internal: true
+  parser_backend:
+    external: true
+    name: ${KIKO_PARSER_BACKEND_NETWORK:-kiko-parser-backend}
+
+volumes:
+  vk_state:
+  habr_state:
+  yandex_state:
+  telegram_state:
+  hirify_state:

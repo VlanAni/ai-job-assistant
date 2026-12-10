@@ -1,0 +1,134 @@
+import pytest
+
+from kiko_runner.adapters import PARSER_NAMES, InvalidParams, parser_arguments
+
+
+def test_supported_parsers_and_default_commands():
+    expected = {
+        "vk": ("-m", "vk_parser", "scheduler"),
+        "habr": ("-m", "habr_parser", "scheduler"),
+        "yandex": ("-m", "yandex_parser", "scheduler"),
+        "telegram": ("-m", "src", "--mode", "scheduler"),
+        "hirify": ("-m", "src", "--mode", "scheduler"),
+    }
+    assert set(PARSER_NAMES) == set(expected)
+    assert {parser: parser_arguments(parser, {}) for parser in PARSER_NAMES} == expected
+
+
+@pytest.mark.parametrize(
+    ("parser", "params", "expected"),
+    [
+        (
+            "vk",
+            {
+                "city": ["Москва", 12],
+                "specialty": 17,
+                "area": "Разработка",
+                "group": "Platform",
+                "tag": "Backend",
+                "batch_size": 30,
+            },
+            (
+                "--city=Москва",
+                "--city=12",
+                "--specialty=17",
+                "--area=Разработка",
+                "--group=Platform",
+                "--tag=Backend",
+                "--batch-size=30",
+            ),
+        ),
+        (
+            "habr",
+            {
+                "specialty": "Frontend",
+                "skill": ["Django", "Python"],
+                "location": "Москва",
+                "qualification": 4,
+                "employment_type": "part_time",
+                "remote": True,
+                "has_accreditation": False,
+                "batch_size": 25,
+                "max_pages": 2,
+            },
+            (
+                "--specialty=Frontend",
+                "--skill=Django",
+                "--skill=Python",
+                "--location=Москва",
+                "--qualification=4",
+                "--employment-type=part_time",
+                "--remote",
+                "--batch-size=25",
+                "--max-pages=2",
+            ),
+        ),
+        (
+            "yandex",
+            {
+                "city": "Москва",
+                "country": "Россия",
+                "profession": "Разработчик",
+                "skill": "Go",
+                "team": "Облако",
+                "level": "Junior",
+                "work_mode": ["remote", "mixed"],
+                "employment_type": "intern",
+                "text": "-full stack",
+                "fast_track": True,
+                "max_pages": 1,
+                "batch_size": 10,
+            },
+            (
+                "--city=Москва",
+                "--country=Россия",
+                "--profession=Разработчик",
+                "--skill=Go",
+                "--team=Облако",
+                "--level=Junior",
+                "--work-mode=remote",
+                "--work-mode=mixed",
+                "--employment-type=intern",
+                "--text=-full stack",
+                "--fast-track",
+                "--max-pages=1",
+                "--batch-size=10",
+            ),
+        ),
+        ("hirify", {"max_pages": 2}, ("--max-pages=2",)),
+    ],
+)
+def test_scheduler_arguments(parser, params, expected):
+    assert parser_arguments(parser, params) == (
+        *parser_arguments(parser, {}),
+        *expected,
+    )
+
+
+@pytest.mark.parametrize(
+    ("parser", "params", "expected"),
+    [
+        ("invalid", {}, "unknown parser"),
+        ("vk", {"--batch-size": 10}, "unsupported parameter"),
+        ("vk", {"output": "/tmp/preview.json"}, "unsupported parameter"),
+        ("telegram", {"channels": ["dev"]}, "unsupported parameter"),
+        ("telegram", {"login": True}, "unsupported parameter"),
+        ("vk", {"city": []}, "at least one value"),
+        ("vk", {"city": ["Moscow", None]}, "non-empty string"),
+        ("vk", {"city": [["Moscow"]]}, "non-empty string"),
+        ("vk", {"city": [True]}, "non-empty string"),
+        ("vk", {"city": "   "}, "non-empty string"),
+        ("habr", {"qualification": ["Junior", "Senior"]}, "non-empty string"),
+        ("habr", {"has_accreditation": "false"}, "must be a boolean"),
+        ("yandex", {"text": "java\0python"}, "without NUL characters"),
+        ("yandex", {"text": 10}, "non-empty string"),
+        ("hirify", {"max_pages": 0}, "positive integer"),
+        ("hirify", {"max_pages": -1}, "positive integer"),
+        ("hirify", {"max_pages": True}, "positive integer"),
+        ("hirify", {"max_pages": 1.5}, "positive integer"),
+        ("hirify", {"max_pages": "1"}, "positive integer"),
+    ],
+)
+def test_rejects_invalid_scheduler_arguments(parser, params, expected):
+    with pytest.raises(InvalidParams, match=expected):
+        parser_arguments(parser, params)

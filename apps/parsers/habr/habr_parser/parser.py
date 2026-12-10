@@ -73,6 +73,7 @@ class HabrParser:
         self.state = state
         self.skipped = Counter()
         self.cities = {}
+        self.stats = ParserStats()
 
     async def location(self, job, row):
         places = job.get("jobLocation") or []
@@ -103,7 +104,8 @@ class HabrParser:
         return None
 
     async def run(self, *, query, max_pages=None) -> ParserStats:
-        stats = ParserStats()
+        self.stats = ParserStats()
+        stats = self.stats
         batch = []
         async for item in self.parse(query=query, max_pages=max_pages):
             stats.extracted += 1
@@ -123,9 +125,9 @@ class HabrParser:
 
     async def _send_batch(self, batch, stats):
         response = await self.sink.send_batch(batch)
-        await self.on_batch_sent(batch, response)
         stats.inserted += response.inserted
         stats.ignored += response.ignored
+        await self.on_batch_sent(batch, response)
 
     async def on_batch_sent(self, batch, response):
         if self.state is not None:

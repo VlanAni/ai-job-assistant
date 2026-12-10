@@ -9,6 +9,8 @@ class Delivery:
         self.client = client
         self.db = db
         self.destination = str(client.base_url).rstrip("/")
+        self.inserted = 0
+        self.ignored = 0
 
     @classmethod
     @contextmanager
@@ -39,6 +41,8 @@ class Delivery:
         counts = [data.get(key) for key in ("inserted", "ignored")]
         if any(type(n) is not int or n < 0 for n in counts) or sum(counts) != len(batch):
             raise ValueError("Backend did not acknowledge the full batch")
+        self.inserted += data["inserted"]
+        self.ignored += data["ignored"]
         with self.db:
             self.db.executemany(
                 """INSERT INTO delivered_vacancies (destination, external_id, payload)

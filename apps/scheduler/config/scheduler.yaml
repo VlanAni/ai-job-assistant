@@ -1,0 +1,41 @@
+runners:
+  vk: http://runner-vk:8000
+  habr: http://runner-habr:8000
+  yandex: http://runner-yandex:8000
+  telegram: http://runner-telegram:8000
+  hirify: http://runner-hirify:8000
+
+interval_minutes:
+  vk: 60
+  habr: 60
+  yandex: 60
+  telegram: 60
+  hirify: 60
+
+jobs:
+  vk:
+    - id: vk-moscow-st-petersburg
+      params:
+        city: [1, 7]
+        batch_size: 25
+  habr:
+    - id: habr-moscow-web-development
+      params:
+        specialty: [2, 3]
+        location: c_678
+        batch_size: 25
+        max_pages: 2
+  yandex:
+    - id: yandex-moscow-backend
+      params:
+        profession: backend-developer
+        city: Москва
+        batch_size: 25
+        max_pages: 2
+  telegram:
+    - id: telegram-configured-channels
+      params: {}
+  hirify:
+    - id: hirify-first-pages
+      params:
+        max_pages: 2

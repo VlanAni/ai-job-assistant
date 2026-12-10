@@ -55,7 +55,15 @@ def options(argv=None):
 async def collect(args, source, sink, state=None):
     parser = VKParser(source, sink, args.batch_size, state=state)
     filters = {field: getattr(args, field) for field in FIELDS if getattr(args, field)}
-    stats = await parser.run(filters=filters)
+    result_file = os.getenv("KIKO_RUN_RESULT_FILE") if args.mode == "scheduler" else None
+    try:
+        stats = await parser.run(filters=filters)
+    finally:
+        if result_file:
+            Path(result_file).write_text(
+                json.dumps({"inserted": parser.stats.inserted, "ignored": parser.stats.ignored}),
+                encoding="utf-8",
+            )
     summary = dict(asdict(stats), stale=parser.stale, already_delivered=parser.already_delivered, dry_run=args.mode == "dev")
     print(json.dumps(summary), file=sys.stderr)
     return 3 if stats.invalid and not (stats.valid or parser.already_delivered) else 0

@@ -1,7 +1,10 @@
 import argparse
 import asyncio
+import json
 import logging
+import os
 import sys
+from pathlib import Path
 
 from src.config import Settings
 from src.extractor.channel_reader import TelethonChannelExtractor
@@ -86,22 +89,36 @@ async def main() -> None:
     )
 
     mode = "scheduler" if args.run_once else args.mode
+    result_path = os.getenv("KIKO_RUN_RESULT_FILE") if mode == "scheduler" else None
+    result_status = None
 
     try:
         await extractor.start()
         if mode == "scheduler":
-            await runner.run_once()
+            stats = await runner.run_once()
+            if result_path and stats["failed_channels"]:
+                result_status = "partial" if stats["succeeded_channels"] else "failed"
         else:
             await runner.start()
     except Exception:
         logger.exception("Telegram parser terminated with an error")
         sys.exit(1)
     finally:
-        await extractor.stop()
-        await llm_extractor.close()
-        await sink.close()
-        await state_store.close()
-        logger.info("Parser service stopped cleanly.")
+        try:
+            await extractor.stop()
+            await llm_extractor.close()
+            await sink.close()
+            await state_store.close()
+            logger.info("Parser service stopped cleanly.")
+        finally:
+            if result_path:
+                result: dict[str, int | str] = {
+                    "inserted": sink.confirmed_inserted,
+                    "ignored": sink.confirmed_ignored,
+                }
+                if result_status is not None:
+                    result["status"] = result_status
+                Path(result_path).write_text(json.dumps(result), encoding="utf-8")
 
 
 if __name__ == "__main__":

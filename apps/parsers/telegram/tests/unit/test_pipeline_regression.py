@@ -120,6 +120,7 @@ async def test_unconfirmed_batch_keeps_checkpoint_across_reopen(tmp_path: Path) 
         with pytest.raises(SinkError):
             await pipeline.process_channel("test_chan")
         assert await store.get_checkpoint("test_chan") == 0
+        assert (sink.confirmed_inserted, sink.confirmed_ignored) == (0, 0)
 
         await sink.close()
         await store.close()
@@ -139,6 +140,7 @@ async def test_unconfirmed_batch_keeps_checkpoint_across_reopen(tmp_path: Path) 
 
         assert stats["extracted"] == 2
         assert stats["inserted"] == 0
+        assert (sink2.confirmed_inserted, sink2.confirmed_ignored) == (0, 2)
         assert await store2.get_checkpoint("test_chan") == 102
         assert route.call_count == 2
 

@@ -35,7 +35,7 @@ class ScheduledRunner:
     async def run_once(self) -> dict[str, int]:
         channels = self.load_channels()
         logger.info("Starting extraction run for %d channels", len(channels))
-        totals = {"extracted": 0, "transformed": 0, "inserted": 0}
+        totals = {"extracted": 0, "transformed": 0, "inserted": 0, "failed_channels": 0}
         for channel in channels:
             try:
                 stats = await self.pipeline.process_channel(channel)
@@ -49,7 +49,9 @@ class ScheduledRunner:
                     stats["inserted"],
                 )
             except Exception:
+                totals["failed_channels"] += 1
                 logger.exception("Error processing channel @%s", channel)
+        totals["succeeded_channels"] = len(channels) - totals["failed_channels"]
         logger.info(
             "Telegram pass completed: extracted %d, transformed %d, inserted %d",
             totals["extracted"],

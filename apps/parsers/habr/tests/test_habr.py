@@ -28,6 +28,7 @@ class ParserTest(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.db = Path(directory) / "state" / "vacancies.sqlite3"
+        self.result_file = Path(directory) / "result.json"
         self.detail_requests = []
         self.listing = json.loads((FIXTURES / "list.json").read_text())
         self.date = (datetime.now(UTC) - timedelta(days=1)).date().isoformat()
@@ -61,12 +62,14 @@ class ParserTest(unittest.TestCase):
             return httpx.Response(200, text=self.html.replace('"101"', json.dumps(path.rsplit("/", 1)[-1])))
         self.fail(str(req.url))
 
-    def invoke(self, *argv):
+    def invoke(self, *argv, report=False):
         def client(**kwargs):
             return CLIENT(transport=httpx.MockTransport(self.serve), **kwargs)
         out, err = io.StringIO(), io.StringIO()
-        with (patch.dict(os.environ, {"BACKEND_URL": "https://backend.test/api/v1", "PARSER_API_KEY": "mock",
-                                     "PARSER_STATE_DB": str(self.db)}),
+        env = {"BACKEND_URL": "https://backend.test/api/v1", "PARSER_API_KEY": "mock", "PARSER_STATE_DB": str(self.db)}
+        if report:
+            env["KIKO_RUN_RESULT_FILE"] = str(self.result_file)
+        with (patch.dict(os.environ, env),
               patch.object(cli.httpx, "AsyncClient", side_effect=client),
               patch.object(cli, "HabrSite", side_effect=lambda c: HabrSite(c, delay=0)),
               redirect_stderr(err), redirect_stdout(out)):
@@ -84,12 +87,14 @@ class ParserTest(unittest.TestCase):
         self.assertEqual([r["external_id"] for r in json.loads(self.posts[0].content)["vacancies"]], ["102"])
 
     def test_reopened_database_skips_only_confirmed_cards(self):
-        self.assertEqual(self.invoke("dev")[0], 0)
+        self.assertEqual(self.invoke("dev", report=True)[0], 0)
         self.assertFalse(self.db.exists())
+        self.assertFalse(self.result_file.exists())
         self.detail_requests.clear()
         with patch.object(cli, "periodically", cli.once):
-            code, _, err = self.invoke("periodic")
+            code, _, err = self.invoke("periodic", report=True)
         self.assertEqual(code, 0, err)
+        self.assertFalse(self.result_file.exists())
         self.assertEqual(self.detail_requests, [101])
         sent = json.loads(self.posts[0].content)["vacancies"][0]
         with closing(sqlite3.connect(self.db)) as connection:
@@ -119,14 +124,17 @@ class ParserTest(unittest.TestCase):
             return serve(request)
 
         with patch.object(self, "serve", side_effect=fail_second_batch):
-            code, _, err = self.invoke("scheduler", "--batch-size", "1")
+            code, _, err = self.invoke("scheduler", "--batch-size", "1", report=True)
         self.assertEqual(code, 1, err)
+        self.assertEqual(json.loads(self.result_file.read_text(encoding="utf-8")), {"inserted": 1, "ignored": 0})
         self.assertEqual(self.detail_requests, [101, 102])
         self.detail_requests.clear()
         self.backend_response = httpx.Response(200, json={"inserted": 0, "ignored": 1})
-        self.assertEqual(self.invoke("scheduler")[0], 0)
+        self.assertEqual(self.invoke("scheduler", report=True)[0], 0)
+        self.assertEqual(json.loads(self.result_file.read_text(encoding="utf-8")), {"inserted": 0, "ignored": 1})
         self.assertEqual(self.detail_requests, [102])
-        self.assertEqual(self.invoke("scheduler")[0], 0)
+        self.assertEqual(self.invoke("scheduler", report=True)[0], 0)
+        self.assertEqual(json.loads(self.result_file.read_text(encoding="utf-8")), {"inserted": 0, "ignored": 0})
         self.assertEqual(self.detail_requests, [102])
         with closing(sqlite3.connect(self.db)) as connection:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM delivered_vacancies").fetchone(), (2,))

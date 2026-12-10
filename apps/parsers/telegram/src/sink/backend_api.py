@@ -22,6 +22,8 @@ class BackendApiSink(BaseSink):
         self.backend_url = backend_url.rstrip("/")
         self.parser_api_key = parser_api_key
         self.timeout = timeout
+        self.confirmed_inserted = 0
+        self.confirmed_ignored = 0
         self.client = client or httpx.AsyncClient(
             base_url=self.backend_url,
             headers={
@@ -71,6 +73,8 @@ class BackendApiSink(BaseSink):
                 f"inserted={inserted!r}, ignored={ignored!r}, "
                 f"batch_size={len(vacancies)}"
             )
+        self.confirmed_inserted += inserted
+        self.confirmed_ignored += ignored
         return BatchCreateVacanciesResponse(inserted=inserted, ignored=ignored)
 
     async def close(self) -> None:
