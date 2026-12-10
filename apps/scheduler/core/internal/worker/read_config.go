@@ -5,10 +5,9 @@ import (
 	"slices"
 
 	"github.com/kiko-ai-assistant/ai-job-assistant/apps/scheduler/core/internal/config"
-	"github.com/kiko-ai-assistant/ai-job-assistant/apps/scheduler/core/internal/logger"
 )
 
-func ProcessConfig(c *config.Config, log *logger.SchedulerLogger) ([]WorkerConfig) {
+func ProcessConfig(c *config.Config, log taskLogger) []WorkerConfig {
 	runners := slices.Sorted(maps.Keys(c.Runners))
 
 	workerConfig := make([]WorkerConfig, 0, len(runners))
@@ -20,10 +19,10 @@ func ProcessConfig(c *config.Config, log *logger.SchedulerLogger) ([]WorkerConfi
 
 		if ok {
 			workerConfig = append(workerConfig, WorkerConfig{
-				Url: url,
+				Url:      url,
 				Interval: interval,
-				Tasks: jobs,
-				Logger: log,
+				Tasks:    jobs,
+				Logger:   log,
 			})
 		}
 	}

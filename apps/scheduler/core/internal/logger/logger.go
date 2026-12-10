@@ -12,9 +12,10 @@ type SchedulerLogger struct {
 }
 
 func New() *SchedulerLogger {
-	stdout := zapcore.Lock(os.Stdout)
-	stderr := zapcore.Lock(os.Stderr)
+	return newLogger(zapcore.Lock(os.Stdout), zapcore.Lock(os.Stderr))
+}
 
+func newLogger(stdout, stderr zapcore.WriteSyncer) *SchedulerLogger {
 	encoderConfig := zap.NewProductionEncoderConfig()
 	encoderConfig.EncodeTime = zapcore.RFC3339NanoTimeEncoder
 
@@ -36,11 +37,12 @@ func (l *SchedulerLogger) Error(message string) {
 	l.log.Error(message)
 }
 
-func (l *SchedulerLogger) LogResult(jobID string, newVacancies, updatedVacancies int) {
+func (l *SchedulerLogger) LogResult(jobID string, newVacancies, updatedVacancies, ignoredVacancies int) {
 	l.log.Info("parser run result",
 		zap.String("job_id", jobID),
 		zap.Int("new_vacancies", newVacancies),
 		zap.Int("updated_vacancies", updatedVacancies),
+		zap.Int("ignored", ignoredVacancies),
 	)
 }
 

@@ -42,7 +42,7 @@ func (e *RunnerHTTPError) Error() string {
 	return fmt.Sprintf("runner returned HTTP %d: %q", e.StatusCode, e.Body)
 }
 
-func DoTask(job config.Job, baseURL string) (TaskResult, error) {
+func DoTask(ctx context.Context, job config.Job, baseURL string) (TaskResult, error) {
 	var id [16]byte
 	if _, err := rand.Read(id[:]); err != nil {
 		return TaskResult{}, fmt.Errorf("generate run ID: %w", err)
@@ -70,7 +70,7 @@ func DoTask(job config.Job, baseURL string) (TaskResult, error) {
 		return TaskResult{}, fmt.Errorf("encode job %q: %w", job.ID, err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 35*time.Minute)
 	defer cancel()
 
 	run, err := requestRun(ctx, http.MethodPost, runsURL.String(), body)
@@ -83,6 +83,9 @@ func DoTask(job config.Job, baseURL string) (TaskResult, error) {
 		}
 		switch run.Status {
 		case "succeeded":
+			if run.Counts == nil {
+				return run, fmt.Errorf("job %q, run %s: runner reported succeeded without counts", job.ID, runID)
+			}
 			return run, nil
 		case "partial", "failed", "interrupted":
 			return run, fmt.Errorf("job %q, run %s ended with status %s: %s", job.ID, runID, run.Status, run.Reason)

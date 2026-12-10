@@ -1,27 +1,56 @@
 package worker
 
 import (
+	"context"
+	"errors"
 	"time"
+
+	"github.com/kiko-ai-assistant/ai-job-assistant/apps/scheduler/core/internal/config"
 )
 
-func Run(wc *WorkerConfig) {
-	
-	url := wc.Url
-	interval := wc.Interval
-	tasks := wc.Tasks
+type taskFunc func(context.Context, config.Job, string) (TaskResult, error)
 
-	for ;; {
-		for _, task := range tasks {
-			taskRes, err := DoTask(task, url)
+type taskOutcome struct {
+	result TaskResult
+	err    error
+}
 
-			if err != nil {
-				wc.Logger.LogError(task.ID, err)
-			} else {
-				wc.Logger.LogResult(task.ID, taskRes.Counts.Inserted, taskRes.Counts.Ignored)
+func Run(ctx context.Context, wc *WorkerConfig) {
+	run(ctx, wc, DoTask)
+}
+
+func run(ctx context.Context, wc *WorkerConfig, doTask taskFunc) {
+	if len(wc.Tasks) == 0 {
+		return
+	}
+	interval := time.Duration(wc.Interval) * time.Minute
+
+	for {
+		for _, job := range wc.Tasks {
+			if ctx.Err() != nil {
+				return
 			}
 
-			time.Sleep(time.Minute * time.Duration(interval))
+			completed := make(chan taskOutcome)
+			go func() {
+				result, err := doTask(ctx, job, wc.Url)
+				completed <- taskOutcome{result: result, err: err}
+			}()
+			outcome := <-completed
+
+			if counts := outcome.result.Counts; counts != nil {
+				const updatedVacancies = 0
+				wc.Logger.LogResult(job.ID, counts.Inserted, updatedVacancies, counts.Ignored)
+			}
+			if outcome.err != nil && !errors.Is(outcome.err, ctx.Err()) {
+				wc.Logger.LogError(job.ID, outcome.err)
+			}
+
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(interval):
+			}
 		}
 	}
-
 }
