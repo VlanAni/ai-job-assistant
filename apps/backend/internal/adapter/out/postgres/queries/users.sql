@@ -29,7 +29,7 @@ RETURNING
     updated_at,
     (xmax = 0)::boolean AS inserted;
 
--- name: UpdateUser
+-- name: UpdateUser :exec
 UPDATE users
 SET
     username = $2,

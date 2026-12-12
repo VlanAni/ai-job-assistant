@@ -8,13 +8,19 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
 	CreateManyVacancies(ctx context.Context, db DBTX, arg []CreateManyVacanciesParams) *CreateManyVacanciesBatchResults
 	CreateVacancy(ctx context.Context, db DBTX, arg CreateVacancyParams) error
+	GetUserByID(ctx context.Context, db DBTX, id uuid.UUID) (User, error)
+	GetUserByTelegramID(ctx context.Context, db DBTX, telegramID int64) (User, error)
+	GetUserByUsername(ctx context.Context, db DBTX, username pgtype.Text) (User, error)
 	GetVacancy(ctx context.Context, db DBTX, id uuid.UUID) (Vacancy, error)
 	ListVacancies(ctx context.Context, db DBTX) ([]Vacancy, error)
+	UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams) error
+	UpsertUser(ctx context.Context, db DBTX, arg UpsertUserParams) error
 }
 
 var _ Querier = (*Queries)(nil)
