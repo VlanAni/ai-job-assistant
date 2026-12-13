@@ -189,7 +189,7 @@ func TestToSQLCCreate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ToSQLCCreate(tt.vacancy)
+			got := ToSQLCCreateVacancy(tt.vacancy)
 			assert.Equal(t, tt.want, got)
 		})
 	}
@@ -267,7 +267,7 @@ func TestToSQLCCreateMany(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ToSQLCCreateMany(tt.vacancies)
+			got := ToSQLCCreateManyVacancies(tt.vacancies)
 			assert.Equal(t, tt.want, got)
 		})
 	}
