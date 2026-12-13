@@ -104,3 +104,15 @@ func RestoreUser(
 		updatedAt:  updatedAt,
 	}
 }
+
+// ================ Read-Only ================
+
+func (u *User) ID() uuid.UUID           { return u.id }
+func (u *User) TelegramID() int64       { return u.telegramID }
+func (u *User) Username() *string       { return u.username }
+func (u *User) FirstName() *string      { return u.firstName }
+func (u *User) LastName() *string       { return u.lastName }
+func (u *User) Language() InterfaceLang { return u.language }
+func (u *User) CV() *CV                 { return u.cv }
+func (u *User) CreatedAt() time.Time    { return u.createdAt }
+func (u *User) UpdatedAt() time.Time    { return u.updatedAt }

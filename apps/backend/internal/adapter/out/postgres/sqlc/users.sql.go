@@ -12,6 +12,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const deleteCVByUserID = `-- name: DeleteCVByUserID :exec
+DELETE FROM cvs
+WHERE user_id = $1
+`
+
+func (q *Queries) DeleteCVByUserID(ctx context.Context, db DBTX, userID uuid.UUID) error {
+	_, err := db.Exec(ctx, deleteCVByUserID, userID)
+	return err
+}
+
 const getUserByID = `-- name: GetUserByID :one
 SELECT
     id,
@@ -134,7 +144,45 @@ func (q *Queries) UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams)
 	return err
 }
 
-const upsertUser = `-- name: UpsertUser :exec
+const upsertCV = `-- name: UpsertCV :exec
+INSERT INTO cvs (
+    id,
+    user_id,
+    file_id,
+    path,
+    created_at,
+    updated_at
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+)
+ON CONFLICT (user_id) DO UPDATE SET
+    file_id    = EXCLUDED.file_id,
+    path       = EXCLUDED.path,
+    updated_at = EXCLUDED.updated_at
+`
+
+type UpsertCVParams struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	FileID    string
+	Path      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) UpsertCV(ctx context.Context, db DBTX, arg UpsertCVParams) error {
+	_, err := db.Exec(ctx, upsertCV,
+		arg.ID,
+		arg.UserID,
+		arg.FileID,
+		arg.Path,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const upsertUser = `-- name: UpsertUser :one
 INSERT INTO users (
     id,
     telegram_id,
@@ -177,8 +225,20 @@ type UpsertUserParams struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
-func (q *Queries) UpsertUser(ctx context.Context, db DBTX, arg UpsertUserParams) error {
-	_, err := db.Exec(ctx, upsertUser,
+type UpsertUserRow struct {
+	ID         uuid.UUID
+	TelegramID int64
+	Username   pgtype.Text
+	FirstName  pgtype.Text
+	LastName   pgtype.Text
+	Language   NullInterfaceLang
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+	Inserted   bool
+}
+
+func (q *Queries) UpsertUser(ctx context.Context, db DBTX, arg UpsertUserParams) (UpsertUserRow, error) {
+	row := db.QueryRow(ctx, upsertUser,
 		arg.ID,
 		arg.TelegramID,
 		arg.Username,
@@ -188,5 +248,17 @@ func (q *Queries) UpsertUser(ctx context.Context, db DBTX, arg UpsertUserParams)
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)
-	return err
+	var i UpsertUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.TelegramID,
+		&i.Username,
+		&i.FirstName,
+		&i.LastName,
+		&i.Language,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Inserted,
+	)
+	return i, err
 }

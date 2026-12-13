@@ -11,6 +11,7 @@ import (
 	pkgpostgres "ai-job-assistant/backend/pkg/postgres"
 
 	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
+	trm "github.com/avito-tech/go-transaction-manager/trm/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -22,15 +23,16 @@ type VacancyRepository struct {
 
 func NewVacancyRepository(
 	pgClient *pkgpostgres.Client,
+	txManager trm.Manager,
 	getter *trmpgx.CtxGetter,
 ) *VacancyRepository {
 	return &VacancyRepository{
-		BaseRepository: NewBaseRepository(pgClient, getter),
+		BaseRepository: NewBaseRepository(pgClient, txManager, getter),
 	}
 }
 
 func (r *VacancyRepository) Create(ctx context.Context, vacancy *model.Vacancy) error {
-	params := mapper.ToSQLCCreate(vacancy)
+	params := mapper.ToSQLCCreateVacancy(vacancy)
 	err := r.q.CreateVacancy(ctx, r.db(ctx), params)
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -47,7 +49,7 @@ func (r *VacancyRepository) CreateMany(ctx context.Context, vacancies []*model.V
 		return port.CreateManyResult{}, nil
 	}
 
-	params := mapper.ToSQLCCreateMany(vacancies)
+	params := mapper.ToSQLCCreateManyVacancies(vacancies)
 	results := r.q.CreateManyVacancies(ctx, r.db(ctx), params)
 
 	var res port.CreateManyResult

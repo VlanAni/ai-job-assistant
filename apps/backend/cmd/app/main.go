@@ -19,6 +19,7 @@ import (
 	"time"
 
 	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
+	trmmanager "github.com/avito-tech/go-transaction-manager/trm/v2/manager"
 )
 
 const (
@@ -82,8 +83,14 @@ func runServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) err
 	// Close Postgres
 	defer closePostgresClient(ctx, logger, pgClient)
 
+	// Transaction manager
+	txManager, err := trmmanager.New(trmpgx.NewDefaultFactory(pgClient.Pool))
+	if err != nil {
+		return fmt.Errorf("failed to init transaction manager: %w", err)
+	}
+
 	// Repositories
-	vacancyRepo := adapterpg.NewVacancyRepository(pgClient, trmpgx.DefaultCtxGetter)
+	vacancyRepo := adapterpg.NewVacancyRepository(pgClient, txManager, trmpgx.DefaultCtxGetter)
 
 	// UCs
 	createVacancyUC := usecase.NewCreateVacancyUC(vacancyRepo)
