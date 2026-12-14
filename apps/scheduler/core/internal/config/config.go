@@ -10,9 +10,49 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+const (
+	ModeScheduler = "scheduler"
+	ModeDev       = "dev"
+)
+
 type Job struct {
 	ID     string         `yaml:"id"`
+	Mode   string         `yaml:"mode"`
 	Params map[string]any `yaml:"params"`
+}
+
+func (j *Job) UnmarshalYAML(value *yaml.Node) error {
+	var fields struct {
+		ID     string         `yaml:"id"`
+		Mode   yaml.Node      `yaml:"mode"`
+		Params map[string]any `yaml:"params"`
+	}
+	if err := value.Decode(&fields); err != nil {
+		return err
+	}
+
+	mode := ModeScheduler
+	if fields.Mode.Kind != 0 {
+		if fields.Mode.ShortTag() != "!!str" {
+			return fmt.Errorf("job [%s] mode must be scheduler or dev", fields.ID)
+		}
+		if err := fields.Mode.Decode(&mode); err != nil {
+			return err
+		}
+		if mode == "" {
+			return fmt.Errorf("job [%s] mode must be scheduler or dev", fields.ID)
+		}
+	}
+
+	*j = Job{ID: fields.ID, Mode: mode, Params: fields.Params}
+	return nil
+}
+
+func (j Job) EffectiveMode() string {
+	if j.Mode == "" {
+		return ModeScheduler
+	}
+	return j.Mode
 }
 
 type Config struct {
@@ -74,6 +114,13 @@ func ValidateConfig(c *Config) error {
 		}
 		if len(jobs) == 0 {
 			return fmt.Errorf("runner [%s] has an empty job list", runnerID)
+		}
+		for _, job := range jobs {
+			switch job.EffectiveMode() {
+			case ModeScheduler, ModeDev:
+			default:
+				return fmt.Errorf("runner [%s] job [%s] has unsupported mode: %q", runnerID, job.ID, job.Mode)
+			}
 		}
 	}
 

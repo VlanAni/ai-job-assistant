@@ -66,3 +66,25 @@ func TestLoggerStreams(t *testing.T) {
 		})
 	}
 }
+
+func TestLoggerDevRunOmitsDeliveryCounts(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	log := newLogger(zapcore.AddSync(&stdout), zapcore.AddSync(&stderr))
+	log.LogDevResult("vk-preview", "run-id")
+
+	var entry map[string]any
+	if err := json.Unmarshal(stdout.Bytes(), &entry); err != nil {
+		t.Fatal(err)
+	}
+	if entry["level"] != "info" || entry["msg"] != "parser dev run completed" || entry["job_id"] != "vk-preview" || entry["run_id"] != "run-id" {
+		t.Fatalf("unexpected dev run log: %+v", entry)
+	}
+	for _, field := range []string{"new_vacancies", "updated_vacancies", "ignored"} {
+		if _, exists := entry[field]; exists {
+			t.Errorf("dev run log contains delivery field %q", field)
+		}
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("unexpected stderr: %s", stderr.String())
+	}
+}

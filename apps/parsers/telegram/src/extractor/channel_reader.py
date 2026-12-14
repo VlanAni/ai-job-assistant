@@ -13,8 +13,9 @@ logger = logging.getLogger(__name__)
 
 
 class TelethonChannelExtractor(BaseExtractor):
-    def __init__(self, wrapper: TelethonWrapper) -> None:
+    def __init__(self, wrapper: TelethonWrapper, *, preview: bool = False) -> None:
         self.wrapper = wrapper
+        self.preview = preview
 
     async def start(self) -> None:
         await self.wrapper.connect()
@@ -35,9 +36,9 @@ class TelethonChannelExtractor(BaseExtractor):
             async for message in self.wrapper.client.iter_messages(
                 entity=channel,
                 min_id=since_message_id,
-                limit=limit,
+                limit=min(limit, 25) if self.preview else limit,
                 wait_time=wait_time,
-                reverse=True,  # Oldest to newest
+                reverse=not self.preview,
             ):
                 if not message.text:
                     continue

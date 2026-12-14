@@ -45,6 +45,45 @@ func TestParseConfigRejectsInvalidYAML(t *testing.T) {
 	}
 }
 
+func TestConfigJobMode(t *testing.T) {
+	cases := []struct {
+		name string
+		yaml string
+		want string
+	}{
+		{name: "omitted", want: ModeScheduler},
+		{name: "scheduler", yaml: ", mode: scheduler", want: ModeScheduler},
+		{name: "dev", yaml: ", mode: dev", want: ModeDev},
+		{name: "unknown", yaml: ", mode: periodic"},
+		{name: "uppercase", yaml: ", mode: DEV"},
+		{name: "surrounding spaces", yaml: `, mode: " dev "`},
+		{name: "empty", yaml: `, mode: ""`},
+		{name: "null", yaml: ", mode: null"},
+		{name: "non-string", yaml: ", mode: 123"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var cfg Config
+			err := ParseConfig([]byte(runnersYAML+"jobs: {vk: [{id: vk-job"+tc.yaml+"}]}\n"), &cfg)
+			if err == nil {
+				err = ValidateConfig(&cfg)
+			}
+			if tc.want == "" {
+				if err == nil || !strings.Contains(err.Error(), "mode") {
+					t.Fatalf("expected invalid mode error, got %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cfg.Jobs["vk"][0].Mode; got != tc.want {
+				t.Fatalf("mode = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestValidateConfigRejectsInvalidJobs(t *testing.T) {
 	cases := []struct {
 		name string

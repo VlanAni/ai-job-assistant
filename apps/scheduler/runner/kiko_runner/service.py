@@ -1,24 +1,30 @@
 import asyncio
 import json
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
+from typing import Protocol
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Response
 
 from .adapters import PARSER_NAMES, InvalidParams, parser_arguments
-from .models import RunOutcome, RunRequest, RunResponse, Status
+from .models import RunMode, RunOutcome, RunRequest, RunResponse, Status
 
-Executor = Callable[[tuple[str, ...]], Awaitable[RunOutcome]]
 HISTORY_LIMIT = 256
 log = logging.getLogger(__name__)
 
 
+class Executor(Protocol):
+    def __call__(
+        self, args: tuple[str, ...], *, mode: RunMode = "scheduler"
+    ) -> Awaitable[RunOutcome]: ...
+
+
 @dataclass(slots=True)
 class _Run:
-    request_key: str
+    request_key: tuple[RunMode, str]
     response: RunResponse
 
 
@@ -31,18 +37,21 @@ class _Runs:
 
     def start(self, request: RunRequest) -> tuple[RunResponse, bool]:
         run_id = request.run_id
-        key = json.dumps(request.params, sort_keys=True, separators=(",", ":"))
+        key = (
+            request.mode,
+            json.dumps(request.params, sort_keys=True, separators=(",", ":")),
+        )
         existing = self.records.get(run_id)
         if existing is not None:
             if existing.request_key != key:
-                raise HTTPException(409, "run ID already exists with different params")
+                raise HTTPException(409, "run ID already exists with different mode or params")
             return existing.response, False
 
         if self.active is not None:
             raise HTTPException(409, "parser already has an active run")
 
         try:
-            args = parser_arguments(self.parser, request.params)
+            args = parser_arguments(self.parser, request.params, mode=request.mode)
         except InvalidParams as exc:
             raise HTTPException(422, str(exc)) from exc
 
@@ -50,14 +59,17 @@ class _Runs:
             del self.records[next(iter(self.records))]
         record = _Run(key, RunResponse(run_id=run_id, status=Status.ACCEPTED))
         self.records[run_id] = record
-        self.active = record, asyncio.create_task(self._run(record, args))
+        self.active = record, asyncio.create_task(self._run(record, args, request.mode))
         return record.response, True
 
-    async def _run(self, record: _Run, args: tuple[str, ...]) -> None:
+    async def _run(self, record: _Run, args: tuple[str, ...], mode: RunMode) -> None:
         run_id = record.response.run_id
         record.response = RunResponse(run_id=run_id, status=Status.RUNNING)
         try:
-            outcome = await self.execute(args)
+            if mode == "dev":
+                outcome = await self.execute(args, mode=mode)
+            else:
+                outcome = await self.execute(args)
         except asyncio.CancelledError:
             record.response = RunResponse(
                 run_id=run_id,
@@ -71,7 +83,11 @@ class _Runs:
                 Status.FAILED, reason="runner could not execute parser"
             )
         else:
-            if outcome.status == Status.SUCCEEDED and outcome.counts is None:
+            if (
+                mode == "scheduler"
+                and outcome.status == Status.SUCCEEDED
+                and outcome.counts is None
+            ):
                 outcome = RunOutcome(
                     Status.FAILED, reason="parser did not report run counts"
                 )

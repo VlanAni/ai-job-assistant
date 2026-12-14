@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from typing import Any
 
+from .models import RunMode
+
 
 class InvalidParams(ValueError):
     pass
@@ -47,9 +49,9 @@ def _switch(name: str, flag: str, value: Any) -> tuple[str, ...]:
 
 _Option = Callable[[str, str, Any], tuple[str, ...]]
 
-_PARSERS: dict[str, tuple[tuple[str, ...], dict[str, _Option]]] = {
+_PARSERS: dict[str, tuple[str, dict[str, _Option]]] = {
     "vk": (
-        ("-m", "vk_parser", "scheduler"),
+        "vk_parser",
         {
             "city": _repeatable_option,
             "specialty": _repeatable_option,
@@ -60,7 +62,7 @@ _PARSERS: dict[str, tuple[tuple[str, ...], dict[str, _Option]]] = {
         },
     ),
     "habr": (
-        ("-m", "habr_parser", "scheduler"),
+        "habr_parser",
         {
             "specialty": _repeatable_option,
             "skill": _repeatable_option,
@@ -74,7 +76,7 @@ _PARSERS: dict[str, tuple[tuple[str, ...], dict[str, _Option]]] = {
         },
     ),
     "yandex": (
-        ("-m", "yandex_parser", "scheduler"),
+        "yandex_parser",
         {
             "city": _repeatable_option,
             "country": _repeatable_option,
@@ -90,17 +92,27 @@ _PARSERS: dict[str, tuple[tuple[str, ...], dict[str, _Option]]] = {
             "batch_size": _positive_option,
         },
     ),
-    "telegram": (("-m", "src", "--mode", "scheduler"), {}),
-    "hirify": (("-m", "src", "--mode", "scheduler"), {"max_pages": _positive_option}),
+    "telegram": ("src", {}),
+    "hirify": ("src", {"max_pages": _positive_option}),
 }
 PARSER_NAMES = tuple(_PARSERS)
 
 
-def parser_arguments(parser: str, params: dict[str, Any]) -> tuple[str, ...]:
+def parser_arguments(
+    parser: str, params: dict[str, Any], *, mode: RunMode = "scheduler"
+) -> tuple[str, ...]:
     if parser not in _PARSERS:
         raise InvalidParams(f"unknown parser: {parser}")
-    base_args, supported = _PARSERS[parser]
-    arguments = list(base_args)
+    if mode not in ("scheduler", "dev"):
+        raise InvalidParams(f"unsupported run mode: {mode}")
+    module, supported = _PARSERS[parser]
+    arguments = ["-m", module]
+    if parser in ("telegram", "hirify"):
+        arguments.extend(("--mode", mode))
+        if mode == "dev":
+            arguments.append("--run-once")
+    else:
+        arguments.append(mode)
     for name, value in params.items():
         option = supported.get(name)
         if option is None:

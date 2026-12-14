@@ -15,11 +15,13 @@ interval_minutes:
 jobs:
   vk:
     - id: vk-moscow-st-petersburg
+      mode: scheduler
       params:
         city: [1, 7]
         batch_size: 25
   habr:
     - id: habr-moscow-web-development
+      mode: scheduler
       params:
         specialty: [2, 3]
         location: c_678
@@ -27,6 +29,7 @@ jobs:
         max_pages: 2
   yandex:
     - id: yandex-moscow-backend
+      mode: scheduler
       params:
         profession: backend-developer
         city: Москва
@@ -34,8 +37,10 @@ jobs:
         max_pages: 2
   telegram:
     - id: telegram-configured-channels
+      mode: scheduler
       params: {}
   hirify:
     - id: hirify-first-pages
+      mode: scheduler
       params:
         max_pages: 2

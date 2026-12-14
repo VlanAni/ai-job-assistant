@@ -6,7 +6,7 @@ runtime. The scheduler reads the YAML file mounted at
 
 Each runner image contains one parser and separate Python environments for the
 runner and parser. FastAPI serves as the container entry point and starts the
-parser's scheduler command as a child process. Each parser has its own named
+parser in the mode requested by each job as a child process. Each parser has its own named
 volume for the delivery checkpoint and, for Telegram, its session.
 
 ## Start the stack
@@ -59,13 +59,56 @@ Telegram uses its channel configuration and Hirify starts with two listing pages
 
 To provide a custom readable YAML file, set its absolute host path in
 `KIKO_SCHEDULER_CONFIG`. Compose mounts it read-only at `/etc/kiko/scheduler.yaml` inside the
-container. Edit `jobs.<parser>[].params` for parser-specific filters and
-`interval_minutes` for the interval between runs.
+container. Set `jobs.<parser>[].mode` to `scheduler` for delivery to the backend or
+`dev` for a local report. The default mode is `scheduler`. Edit
+`jobs.<parser>[].params` for parser-specific filters and `interval_minutes` for
+the interval between runs.
 
 ```bash
 KIKO_SCHEDULER_CONFIG=/absolute/path/scheduler.yaml \
   docker compose -f compose.scheduler.yaml up -d --build
 ```
+
+## Run in development mode
+
+The development Compose file starts the scheduler and five real parser runners.
+The runners reach their sources over a bridge network. Each runner has a named
+volume mounted at `/var/lib/kiko` for its home directory and state files.
+Development jobs write their results to a local report and require no backend
+URL or parser API key.
+
+Telegram requires `TG_API_ID`, `TG_API_HASH`, and `LLM_API_KEY` (or
+`OPENROUTER_API_KEY`). Export them or provide a Compose environment file.
+The Telegram preview reads up to 25 recent messages per enabled channel.
+Authorize the Telegram session once in the development volume:
+
+```bash
+docker compose -f compose.scheduler.dev.yaml build runner-telegram
+docker compose -f compose.scheduler.dev.yaml run --rm --no-deps \
+  --entrypoint /opt/parser-venv/bin/python --workdir /opt/parser \
+  runner-telegram -m src --login
+```
+
+Start the stack and follow the logs:
+
+```bash
+docker compose -f compose.scheduler.dev.yaml up -d --build
+docker compose -f compose.scheduler.dev.yaml logs -f scheduler runner-habr
+```
+
+The [development configuration](config/scheduler.dev.yaml) starts one job per
+runner on startup and waits 60 minutes between runs. After a successful
+development run, read the latest `dev_report.jsonl` in that runner's home
+directory. The runner keeps the previous report if a run fails. An empty
+report means the successful pass found no matching vacancies.
+
+```bash
+docker compose -f compose.scheduler.dev.yaml exec -T runner-habr cat /var/lib/kiko/dev_report.jsonl
+docker compose -f compose.scheduler.dev.yaml cp runner-habr:/var/lib/kiko/dev_report.jsonl ./habr-report.jsonl
+```
+
+Use `docker compose -f compose.scheduler.dev.yaml down` to stop the stack and
+keep the reports and Telegram session in their volumes.
 
 ## Tests
 

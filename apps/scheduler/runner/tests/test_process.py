@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 from kiko_runner.models import RunCounts, Status
-from kiko_runner.process import RESULT_PATH_ENV, ProcessExecutor
+from kiko_runner.process import DEV_REPORT_NAME, RESULT_PATH_ENV, ProcessExecutor
 
 
 @pytest.mark.parametrize(
@@ -60,6 +60,55 @@ def test_count_protocol_from_child_report(
     )
     assert result.counts == counts
     assert report_path is not None and not report_path.parent.exists()
+
+
+@pytest.mark.parametrize(
+    ("return_code", "payload", "status"),
+    [
+        (0, '{"id":1}\n', Status.SUCCEEDED),
+        (0, "", Status.SUCCEEDED),
+        (0, None, Status.FAILED),
+        (1, '{"id":1}\n', Status.FAILED),
+        (143, '{"id":1}\n', Status.INTERRUPTED),
+    ],
+)
+def test_dev_report_is_published_only_for_successful_child(
+    tmp_path, monkeypatch, return_code, payload, status
+):
+    home = tmp_path / "home"
+    home.mkdir()
+    destination = home / DEV_REPORT_NAME
+    previous = '{"id":0}\n'
+    destination.write_text(previous, encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv(RESULT_PATH_ENV, str(tmp_path / "unexpected-counts.json"))
+
+    child = tmp_path / "child.py"
+    child.write_text(
+        "import argparse, os, sys\n"
+        "from pathlib import Path\n"
+        "parser = argparse.ArgumentParser()\n"
+        "parser.add_argument('--output', type=Path, required=True)\n"
+        "output = parser.parse_args().output\n"
+        f"assert {RESULT_PATH_ENV!r} not in os.environ\n"
+        f"assert output.parent.parent == Path({str(home)!r})\n"
+        f"payload = {payload!r}\n"
+        "if payload is not None:\n"
+        "    output.write_text(payload, encoding='utf-8')\n"
+        f"assert Path({str(destination)!r}).read_text(encoding='utf-8') == {previous!r}\n"
+        f"sys.exit({return_code})\n",
+        encoding="utf-8",
+    )
+    execute = ProcessExecutor(tmp_path, Path(sys.executable), 5)
+    result = asyncio.run(execute((child.name,), mode="dev"))
+
+    assert result.status == status
+    assert result.counts is None
+    assert destination.read_text(encoding="utf-8") == (
+        payload if status == Status.SUCCEEDED else previous
+    )
+    assert list(home.iterdir()) == [destination]
+    assert not (tmp_path / "unexpected-counts.json").exists()
 
 
 def test_timeout_terminates_and_kills_child_if_necessary(tmp_path, monkeypatch):

@@ -6,6 +6,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 
+RunMode = Literal["scheduler", "dev"]
+
+
 class Status(StrEnum):
     ACCEPTED = "accepted"
     RUNNING = "running"
@@ -20,6 +23,7 @@ class RunRequest(BaseModel):
 
     run_id: UUID
     params: dict[str, JsonValue] = Field(default_factory=dict)
+    mode: RunMode = "scheduler"
 
 
 Count = Annotated[int, Field(strict=True, ge=0, le=2**63 - 1)]

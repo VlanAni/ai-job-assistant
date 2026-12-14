@@ -65,7 +65,11 @@ async def test_run_is_polled_and_duplicate_requests_do_not_spawn_another_parser(
         response = await client.get(f"/v1/runs/{run_id}")
         assert response.json()["status"] == "running"
 
-        replay = {"run_id": run_id, "params": {"batch_size": 5, "city": ["Москва"]}}
+        replay = {
+            "run_id": run_id,
+            "mode": "scheduler",
+            "params": {"batch_size": 5, "city": ["Москва"]},
+        }
         response = await client.post("/v1/runs", json=replay)
         assert response.status_code == 200
         assert response.json()["status"] == "running"
@@ -87,6 +91,26 @@ async def test_run_is_polled_and_duplicate_requests_do_not_spawn_another_parser(
 
     executor.assert_awaited_once_with(
         ("-m", "vk_parser", "scheduler", "--city=Москва", "--batch-size=5")
+    )
+
+
+async def test_dev_run_can_succeed_without_counts_and_mode_is_part_of_identity():
+    executor = AsyncMock(return_value=RunOutcome(Status.SUCCEEDED))
+    run_id = str(uuid4())
+    request = {"run_id": run_id, "mode": "dev", "params": {"max_pages": 2}}
+
+    async with _client("hirify", executor) as client:
+        assert (await client.post("/v1/runs", json=request)).status_code == 202
+        result = await _wait_for_status(client, run_id, Status.SUCCEEDED)
+        assert result["counts"] is None
+        replay = await client.post("/v1/runs", json=request)
+        assert replay.status_code == 200
+        assert replay.json() == result
+        collision = await client.post("/v1/runs", json={**request, "mode": "scheduler"})
+        assert collision.status_code == 409
+
+    executor.assert_awaited_once_with(
+        ("-m", "src", "--mode", "dev", "--run-once", "--max-pages=2"), mode="dev"
     )
 
 
@@ -128,6 +152,8 @@ async def test_invalid_requests_are_rejected_without_running_parser():
         ).status_code == 422
         invalid = {"run_id": run_id, "params": {"login": True}}
         assert (await client.post("/v1/runs", json=invalid)).status_code == 422
+        invalid_mode = {"run_id": run_id, "mode": "periodic"}
+        assert (await client.post("/v1/runs", json=invalid_mode)).status_code == 422
         assert (await client.get(f"/v1/runs/{run_id}")).status_code == 404
 
     executor.assert_not_awaited()

@@ -62,10 +62,8 @@ func DoTask(ctx context.Context, job config.Job, baseURL string) (TaskResult, er
 	if params == nil {
 		params = map[string]any{}
 	}
-	body, err := json.Marshal(struct {
-		RunID  string         `json:"run_id"`
-		Params map[string]any `json:"params"`
-	}{RunID: runID, Params: params})
+	mode := job.EffectiveMode()
+	body, err := json.Marshal(StartRunRequest{RunID: runID, Mode: mode, Params: params})
 	if err != nil {
 		return TaskResult{}, fmt.Errorf("encode job %q: %w", job.ID, err)
 	}
@@ -83,7 +81,7 @@ func DoTask(ctx context.Context, job config.Job, baseURL string) (TaskResult, er
 		}
 		switch run.Status {
 		case "succeeded":
-			if run.Counts == nil {
+			if mode == config.ModeScheduler && run.Counts == nil {
 				return run, fmt.Errorf("job %q, run %s: runner reported succeeded without counts", job.ID, runID)
 			}
 			return run, nil

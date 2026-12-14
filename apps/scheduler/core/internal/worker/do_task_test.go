@@ -23,7 +23,7 @@ func TestDoTaskPollsAcceptedRun(t *testing.T) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		if request.RunID == "" || request.Params["query"] != "go" || r.Header.Get("Content-Type") != "application/json" {
+		if request.RunID == "" || request.Mode != config.ModeScheduler || request.Params["query"] != "go" || r.Header.Get("Content-Type") != "application/json" {
 			t.Errorf("unexpected start request: %+v", request)
 			http.Error(w, "invalid start request", http.StatusBadRequest)
 			return
@@ -65,6 +65,32 @@ func TestDoTaskPollsAcceptedRun(t *testing.T) {
 	}
 	if result.Status != "succeeded" || result.Counts == nil || *result.Counts != (RunCounts{Inserted: 3, Ignored: 2}) {
 		t.Fatalf("unexpected result: %+v", result)
+	}
+}
+
+func TestDoTaskAcceptsDevRunWithoutDeliveryCounts(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request StartRunRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if request.Mode != config.ModeDev || request.Params["city"] != "Moscow" {
+			t.Errorf("unexpected preview start request: %+v", request)
+			http.Error(w, "invalid preview start request", http.StatusBadRequest)
+			return
+		}
+		writeRunnerJSON(t, w, http.StatusOK, RunResponse{RunID: request.RunID, Status: "succeeded"})
+	}))
+	t.Cleanup(server.Close)
+
+	job := config.Job{ID: "vk-preview", Mode: config.ModeDev, Params: map[string]any{"city": "Moscow"}}
+	result, err := DoTask(t.Context(), job, server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.RunID == "" || result.Status != "succeeded" || result.Counts != nil {
+		t.Fatalf("unexpected dev run result: %+v", result)
 	}
 }
 

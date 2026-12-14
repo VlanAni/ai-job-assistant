@@ -21,20 +21,31 @@ type reportedError struct {
 	err   error
 }
 
+type reportedDevRun struct {
+	jobID string
+	runID string
+}
+
 type taskLogMock struct {
-	reports chan reportedRun
-	errors  chan reportedError
+	reports    chan reportedRun
+	devReports chan reportedDevRun
+	errors     chan reportedError
 }
 
 func newTaskLogMock() *taskLogMock {
 	return &taskLogMock{
-		reports: make(chan reportedRun, 1),
-		errors:  make(chan reportedError, 1),
+		reports:    make(chan reportedRun, 1),
+		devReports: make(chan reportedDevRun, 1),
+		errors:     make(chan reportedError, 1),
 	}
 }
 
 func (l *taskLogMock) LogResult(jobID string, added, updated, ignored int) {
 	l.reports <- reportedRun{jobID: jobID, added: added, updated: updated, ignored: ignored}
+}
+
+func (l *taskLogMock) LogDevResult(jobID, runID string) {
+	l.devReports <- reportedDevRun{jobID: jobID, runID: runID}
 }
 
 func (l *taskLogMock) LogError(jobID string, err error) {
@@ -102,6 +113,32 @@ func TestRunReportsPartialCountsAndError(t *testing.T) {
 	select {
 	case call := <-calls:
 		t.Fatalf("unexpected second invocation before the interval: %+v", call)
+	default:
+	}
+}
+
+func TestRunLogsDevResultsWithoutDeliveryCounts(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	log := newTaskLogMock()
+	wc := WorkerConfig{Tasks: []config.Job{{ID: "preview", Mode: config.ModeDev}}, Interval: 1, Logger: log}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		run(ctx, &wc, func(context.Context, config.Job, string) (TaskResult, error) {
+			return TaskResult{RunID: "abc", Status: "succeeded", Counts: &RunCounts{Inserted: 1}}, nil
+		})
+	}()
+
+	if got := receive(t, log.devReports); got != (reportedDevRun{jobID: "preview", runID: "abc"}) {
+		t.Fatalf("unexpected dev run log: %+v", got)
+	}
+	cancel()
+	receive(t, done)
+	select {
+	case got := <-log.reports:
+		t.Fatalf("dev run logged as a delivery: %+v", got)
 	default:
 	}
 }

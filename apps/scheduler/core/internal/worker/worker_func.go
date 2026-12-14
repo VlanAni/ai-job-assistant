@@ -38,7 +38,11 @@ func run(ctx context.Context, wc *WorkerConfig, doTask taskFunc) {
 			}()
 			outcome := <-completed
 
-			if counts := outcome.result.Counts; counts != nil {
+			if job.EffectiveMode() == config.ModeDev {
+				if outcome.err == nil {
+					wc.Logger.LogDevResult(job.ID, outcome.result.RunID)
+				}
+			} else if counts := outcome.result.Counts; counts != nil {
 				const updatedVacancies = 0
 				wc.Logger.LogResult(job.ID, counts.Inserted, updatedVacancies, counts.Ignored)
 			}

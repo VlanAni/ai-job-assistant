@@ -4,6 +4,7 @@ import "github.com/kiko-ai-assistant/ai-job-assistant/apps/scheduler/core/intern
 
 type taskLogger interface {
 	LogResult(jobID string, newVacancies, updatedVacancies, ignoredVacancies int)
+	LogDevResult(jobID, runID string)
 	LogError(jobID string, err error)
 }
 

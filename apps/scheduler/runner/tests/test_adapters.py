@@ -16,6 +16,29 @@ def test_supported_parsers_and_default_commands():
 
 
 @pytest.mark.parametrize(
+    ("parser", "params", "args"),
+    [
+        ("vk", {"city": 1}, ("vk_parser", "dev", "--city=1")),
+        ("habr", {}, ("habr_parser", "dev")),
+        ("yandex", {}, ("yandex_parser", "dev")),
+        ("telegram", {}, ("src", "--mode", "dev", "--run-once")),
+        (
+            "hirify",
+            {"max_pages": 2},
+            ("src", "--mode", "dev", "--run-once", "--max-pages=2"),
+        ),
+    ],
+)
+def test_dev_arguments(parser, params, args):
+    assert parser_arguments(parser, params, mode="dev") == ("-m", *args)
+
+
+def test_dev_output_cannot_be_overridden():
+    with pytest.raises(InvalidParams, match="unsupported parameter"):
+        parser_arguments("vk", {"output": "/tmp/preview.json"}, mode="dev")
+
+
+@pytest.mark.parametrize(
     ("parser", "params", "expected"),
     [
         (

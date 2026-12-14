@@ -46,6 +46,13 @@ func (l *SchedulerLogger) LogResult(jobID string, newVacancies, updatedVacancies
 	)
 }
 
+func (l *SchedulerLogger) LogDevResult(jobID, runID string) {
+	l.log.Info("parser dev run completed",
+		zap.String("job_id", jobID),
+		zap.String("run_id", runID),
+	)
+}
+
 func (l *SchedulerLogger) LogError(jobID string, err error) {
 	if err == nil {
 		return
