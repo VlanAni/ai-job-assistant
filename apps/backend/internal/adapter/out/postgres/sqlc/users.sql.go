@@ -12,33 +12,45 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const deleteCVByUserID = `-- name: DeleteCVByUserID :exec
-DELETE FROM cvs
-WHERE user_id = $1
-`
-
-func (q *Queries) DeleteCVByUserID(ctx context.Context, db DBTX, userID uuid.UUID) error {
-	_, err := db.Exec(ctx, deleteCVByUserID, userID)
-	return err
-}
-
 const getUserByID = `-- name: GetUserByID :one
 SELECT
-    id,
-    telegram_id,
-    username,
-    first_name,
-    last_name,
-    language,
-    created_at,
-    updated_at
-FROM users
-WHERE id = $1
+    u.id,
+    u.telegram_id,
+    u.username,
+    u.first_name,
+    u.last_name,
+    u.language,
+    u.created_at,
+    u.updated_at,
+    c.id AS cv_id,
+    c.file_id AS cv_file_id,
+    c.path AS cv_path,
+    c.created_at AS cv_created_at,
+    c.updated_at AS cv_updated_at
+FROM users u
+LEFT JOIN cvs c ON c.user_id = u.id
+WHERE u.id = $1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, db DBTX, id uuid.UUID) (User, error) {
+type GetUserByIDRow struct {
+	ID          uuid.UUID
+	TelegramID  int64
+	Username    pgtype.Text
+	FirstName   pgtype.Text
+	LastName    pgtype.Text
+	Language    InterfaceLang
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	CvID        pgtype.UUID
+	CvFileID    pgtype.Text
+	CvPath      pgtype.Text
+	CvCreatedAt pgtype.Timestamptz
+	CvUpdatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, db DBTX, id uuid.UUID) (GetUserByIDRow, error) {
 	row := db.QueryRow(ctx, getUserByID, id)
-	var i User
+	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.TelegramID,
@@ -48,27 +60,54 @@ func (q *Queries) GetUserByID(ctx context.Context, db DBTX, id uuid.UUID) (User,
 		&i.Language,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CvID,
+		&i.CvFileID,
+		&i.CvPath,
+		&i.CvCreatedAt,
+		&i.CvUpdatedAt,
 	)
 	return i, err
 }
 
 const getUserByTelegramID = `-- name: GetUserByTelegramID :one
 SELECT
-    id,
-    telegram_id,
-    username,
-    first_name,
-    last_name,
-    language,
-    created_at,
-    updated_at
-FROM users
-WHERE telegram_id = $1
+    u.id,
+    u.telegram_id,
+    u.username,
+    u.first_name,
+    u.last_name,
+    u.language,
+    u.created_at,
+    u.updated_at,
+    c.id AS cv_id,
+    c.file_id AS cv_file_id,
+    c.path AS cv_path,
+    c.created_at AS cv_created_at,
+    c.updated_at AS cv_updated_at
+FROM users u
+LEFT JOIN cvs c ON c.user_id = u.id
+WHERE u.telegram_id = $1
 `
 
-func (q *Queries) GetUserByTelegramID(ctx context.Context, db DBTX, telegramID int64) (User, error) {
+type GetUserByTelegramIDRow struct {
+	ID          uuid.UUID
+	TelegramID  int64
+	Username    pgtype.Text
+	FirstName   pgtype.Text
+	LastName    pgtype.Text
+	Language    InterfaceLang
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	CvID        pgtype.UUID
+	CvFileID    pgtype.Text
+	CvPath      pgtype.Text
+	CvCreatedAt pgtype.Timestamptz
+	CvUpdatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetUserByTelegramID(ctx context.Context, db DBTX, telegramID int64) (GetUserByTelegramIDRow, error) {
 	row := db.QueryRow(ctx, getUserByTelegramID, telegramID)
-	var i User
+	var i GetUserByTelegramIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.TelegramID,
@@ -78,27 +117,54 @@ func (q *Queries) GetUserByTelegramID(ctx context.Context, db DBTX, telegramID i
 		&i.Language,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CvID,
+		&i.CvFileID,
+		&i.CvPath,
+		&i.CvCreatedAt,
+		&i.CvUpdatedAt,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
 SELECT
-    id,
-    telegram_id,
-    username,
-    first_name,
-    last_name,
-    language,
-    created_at,
-    updated_at
-FROM users
-WHERE username = $1
+    u.id,
+    u.telegram_id,
+    u.username,
+    u.first_name,
+    u.last_name,
+    u.language,
+    u.created_at,
+    u.updated_at,
+    c.id AS cv_id,
+    c.file_id AS cv_file_id,
+    c.path AS cv_path,
+    c.created_at AS cv_created_at,
+    c.updated_at AS cv_updated_at
+FROM users u
+LEFT JOIN cvs c ON c.user_id = u.id
+WHERE LOWER(u.username) = LOWER($1)
 `
 
-func (q *Queries) GetUserByUsername(ctx context.Context, db DBTX, username pgtype.Text) (User, error) {
-	row := db.QueryRow(ctx, getUserByUsername, username)
-	var i User
+type GetUserByUsernameRow struct {
+	ID          uuid.UUID
+	TelegramID  int64
+	Username    pgtype.Text
+	FirstName   pgtype.Text
+	LastName    pgtype.Text
+	Language    InterfaceLang
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	CvID        pgtype.UUID
+	CvFileID    pgtype.Text
+	CvPath      pgtype.Text
+	CvCreatedAt pgtype.Timestamptz
+	CvUpdatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetUserByUsername(ctx context.Context, db DBTX, lower string) (GetUserByUsernameRow, error) {
+	row := db.QueryRow(ctx, getUserByUsername, lower)
+	var i GetUserByUsernameRow
 	err := row.Scan(
 		&i.ID,
 		&i.TelegramID,
@@ -108,6 +174,11 @@ func (q *Queries) GetUserByUsername(ctx context.Context, db DBTX, username pgtyp
 		&i.Language,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CvID,
+		&i.CvFileID,
+		&i.CvPath,
+		&i.CvCreatedAt,
+		&i.CvUpdatedAt,
 	)
 	return i, err
 }
@@ -128,7 +199,7 @@ type UpdateUserParams struct {
 	Username  pgtype.Text
 	FirstName pgtype.Text
 	LastName  pgtype.Text
-	Language  NullInterfaceLang
+	Language  InterfaceLang
 	UpdatedAt pgtype.Timestamptz
 }
 
@@ -139,44 +210,6 @@ func (q *Queries) UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams)
 		arg.FirstName,
 		arg.LastName,
 		arg.Language,
-		arg.UpdatedAt,
-	)
-	return err
-}
-
-const upsertCV = `-- name: UpsertCV :exec
-INSERT INTO cvs (
-    id,
-    user_id,
-    file_id,
-    path,
-    created_at,
-    updated_at
-) VALUES (
-    $1, $2, $3, $4, $5, $6
-)
-ON CONFLICT (user_id) DO UPDATE SET
-    file_id    = EXCLUDED.file_id,
-    path       = EXCLUDED.path,
-    updated_at = EXCLUDED.updated_at
-`
-
-type UpsertCVParams struct {
-	ID        uuid.UUID
-	UserID    uuid.UUID
-	FileID    string
-	Path      string
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
-}
-
-func (q *Queries) UpsertCV(ctx context.Context, db DBTX, arg UpsertCVParams) error {
-	_, err := db.Exec(ctx, upsertCV,
-		arg.ID,
-		arg.UserID,
-		arg.FileID,
-		arg.Path,
-		arg.CreatedAt,
 		arg.UpdatedAt,
 	)
 	return err
@@ -220,7 +253,7 @@ type UpsertUserParams struct {
 	Username   pgtype.Text
 	FirstName  pgtype.Text
 	LastName   pgtype.Text
-	Language   NullInterfaceLang
+	Language   InterfaceLang
 	CreatedAt  pgtype.Timestamptz
 	UpdatedAt  pgtype.Timestamptz
 }
@@ -231,7 +264,7 @@ type UpsertUserRow struct {
 	Username   pgtype.Text
 	FirstName  pgtype.Text
 	LastName   pgtype.Text
-	Language   NullInterfaceLang
+	Language   InterfaceLang
 	CreatedAt  pgtype.Timestamptz
 	UpdatedAt  pgtype.Timestamptz
 	Inserted   bool

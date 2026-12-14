@@ -153,20 +153,66 @@ SELECT
     description,
     url,
     published_at,
-    parsed_at
+    parsed_at,
+    COUNT(*) OVER() AS total_count
 FROM vacancies
+WHERE ($1::text IS NULL OR source = $1)
+  AND ($2::text IS NULL OR company ILIKE '%' || $2 || '%')
+  AND (
+      $3::text IS NULL
+      OR location_text ILIKE '%' || $3 || '%'
+      OR country ILIKE '%' || $3 || '%'
+      OR city ILIKE '%' || $3 || '%'
+  )
 ORDER BY published_at DESC
+LIMIT $5 OFFSET $4
 `
 
-func (q *Queries) ListVacancies(ctx context.Context, db DBTX) ([]Vacancy, error) {
-	rows, err := db.Query(ctx, listVacancies)
+type ListVacanciesParams struct {
+	Source    pgtype.Text
+	Company   pgtype.Text
+	Location  pgtype.Text
+	RowOffset int32
+	RowLimit  int32
+}
+
+type ListVacanciesRow struct {
+	ID              uuid.UUID
+	ExternalID      string
+	Source          string
+	Title           string
+	Company         pgtype.Text
+	SalaryText      pgtype.Text
+	SalaryFrom      pgtype.Int4
+	SalaryTo        pgtype.Int4
+	Currency        pgtype.Text
+	Grade           Grade
+	EmploymentTypes []EmploymentType
+	LocationText    pgtype.Text
+	Country         pgtype.Text
+	City            pgtype.Text
+	Description     string
+	Url             string
+	PublishedAt     time.Time
+	ParsedAt        time.Time
+	TotalCount      int64
+}
+
+func (q *Queries) ListVacancies(ctx context.Context, db DBTX, arg ListVacanciesParams) ([]ListVacanciesRow, error) {
+	rows, err := db.Query(ctx, listVacancies,
+		arg.Source,
+		arg.Company,
+		arg.Location,
+		arg.RowOffset,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Vacancy
+	var items []ListVacanciesRow
 	for rows.Next() {
-		var i Vacancy
+		var i ListVacanciesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ExternalID,
@@ -186,6 +232,7 @@ func (q *Queries) ListVacancies(ctx context.Context, db DBTX) ([]Vacancy, error)
 			&i.Url,
 			&i.PublishedAt,
 			&i.ParsedAt,
+			&i.TotalCount,
 		); err != nil {
 			return nil, err
 		}

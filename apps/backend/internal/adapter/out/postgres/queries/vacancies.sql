@@ -92,6 +92,16 @@ SELECT
     description,
     url,
     published_at,
-    parsed_at
+    parsed_at,
+    COUNT(*) OVER() AS total_count
 FROM vacancies
-ORDER BY published_at DESC;
+WHERE (sqlc.narg(source)::text IS NULL OR source = sqlc.narg(source))
+  AND (sqlc.narg(company)::text IS NULL OR company ILIKE '%' || sqlc.narg(company) || '%')
+  AND (
+      sqlc.narg(location)::text IS NULL
+      OR location_text ILIKE '%' || sqlc.narg(location) || '%'
+      OR country ILIKE '%' || sqlc.narg(location) || '%'
+      OR city ILIKE '%' || sqlc.narg(location) || '%'
+  )
+ORDER BY published_at DESC
+LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);

@@ -194,6 +194,38 @@ func ToDomainVacancies(rawList []sqlc.Vacancy) []*model.Vacancy {
 	return result
 }
 
+func ToDomainVacancyListRows(rawList []sqlc.ListVacanciesRow) []*model.Vacancy {
+	if rawList == nil {
+		return nil
+	}
+
+	result := make([]*model.Vacancy, 0, len(rawList))
+	for _, raw := range rawList {
+		result = append(result, ToDomainVacancy(sqlc.Vacancy{
+			ID:              raw.ID,
+			ExternalID:      raw.ExternalID,
+			Source:          raw.Source,
+			Title:           raw.Title,
+			Company:         raw.Company,
+			SalaryText:      raw.SalaryText,
+			SalaryFrom:      raw.SalaryFrom,
+			SalaryTo:        raw.SalaryTo,
+			Currency:        raw.Currency,
+			Grade:           raw.Grade,
+			EmploymentTypes: raw.EmploymentTypes,
+			LocationText:    raw.LocationText,
+			Country:         raw.Country,
+			City:            raw.City,
+			Description:     raw.Description,
+			Url:             raw.Url,
+			PublishedAt:     raw.PublishedAt,
+			ParsedAt:        raw.ParsedAt,
+		}))
+	}
+
+	return result
+}
+
 func ToSQLCUpsertUser(user *model.User) sqlc.UpsertUserParams {
 	if user == nil {
 		return sqlc.UpsertUserParams{}
@@ -217,12 +249,9 @@ func ToSQLCUpsertUser(user *model.User) sqlc.UpsertUserParams {
 		Username:   username,
 		FirstName:  firstName,
 		LastName:   lastName,
-		Language: sqlc.NullInterfaceLang{
-			InterfaceLang: sqlc.InterfaceLang(user.Language()),
-			Valid:         true,
-		},
-		CreatedAt: pgtype.Timestamptz{Time: user.CreatedAt(), Valid: true},
-		UpdatedAt: pgtype.Timestamptz{Time: user.UpdatedAt(), Valid: true},
+		Language:   sqlc.InterfaceLang(user.Language()),
+		CreatedAt:  pgtype.Timestamptz{Time: user.CreatedAt(), Valid: true},
+		UpdatedAt:  pgtype.Timestamptz{Time: user.UpdatedAt(), Valid: true},
 	}
 }
 

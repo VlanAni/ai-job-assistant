@@ -41,59 +41,57 @@ WHERE id = $1;
 
 -- name: GetUserByID :one
 SELECT
-    id,
-    telegram_id,
-    username,
-    first_name,
-    last_name,
-    language,
-    created_at,
-    updated_at
-FROM users
-WHERE id = $1;
+    u.id,
+    u.telegram_id,
+    u.username,
+    u.first_name,
+    u.last_name,
+    u.language,
+    u.created_at,
+    u.updated_at,
+    c.id AS cv_id,
+    c.file_id AS cv_file_id,
+    c.path AS cv_path,
+    c.created_at AS cv_created_at,
+    c.updated_at AS cv_updated_at
+FROM users u
+LEFT JOIN cvs c ON c.user_id = u.id
+WHERE u.id = $1;
 
 -- name: GetUserByTelegramID :one
 SELECT
-    id,
-    telegram_id,
-    username,
-    first_name,
-    last_name,
-    language,
-    created_at,
-    updated_at
-FROM users
-WHERE telegram_id = $1;
+    u.id,
+    u.telegram_id,
+    u.username,
+    u.first_name,
+    u.last_name,
+    u.language,
+    u.created_at,
+    u.updated_at,
+    c.id AS cv_id,
+    c.file_id AS cv_file_id,
+    c.path AS cv_path,
+    c.created_at AS cv_created_at,
+    c.updated_at AS cv_updated_at
+FROM users u
+LEFT JOIN cvs c ON c.user_id = u.id
+WHERE u.telegram_id = $1;
 
 -- name: GetUserByUsername :one
 SELECT
-    id,
-    telegram_id,
-    username,
-    first_name,
-    last_name,
-    language,
-    created_at,
-    updated_at
-FROM users
-WHERE username = $1;
-
--- name: UpsertCV :exec
-INSERT INTO cvs (
-    id,
-    user_id,
-    file_id,
-    path,
-    created_at,
-    updated_at
-) VALUES (
-    $1, $2, $3, $4, $5, $6
-)
-ON CONFLICT (user_id) DO UPDATE SET
-    file_id    = EXCLUDED.file_id,
-    path       = EXCLUDED.path,
-    updated_at = EXCLUDED.updated_at;
-
--- name: DeleteCVByUserID :exec
-DELETE FROM cvs
-WHERE user_id = $1;
+    u.id,
+    u.telegram_id,
+    u.username,
+    u.first_name,
+    u.last_name,
+    u.language,
+    u.created_at,
+    u.updated_at,
+    c.id AS cv_id,
+    c.file_id AS cv_file_id,
+    c.path AS cv_path,
+    c.created_at AS cv_created_at,
+    c.updated_at AS cv_updated_at
+FROM users u
+LEFT JOIN cvs c ON c.user_id = u.id
+WHERE LOWER(u.username) = LOWER($1);

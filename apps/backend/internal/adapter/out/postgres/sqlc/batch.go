@@ -125,3 +125,79 @@ func (b *CreateManyVacanciesBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
+
+const saveMatchResults = `-- name: SaveMatchResults :batchone
+INSERT INTO user_vacancies (
+    id,
+    user_id,
+    vacancy_id,
+    match_score,
+    ai_summary,
+    created_at,
+    updated_at
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7
+)
+ON CONFLICT (user_id, vacancy_id) DO UPDATE SET
+    match_score = EXCLUDED.match_score,
+    ai_summary  = EXCLUDED.ai_summary,
+    updated_at  = EXCLUDED.updated_at
+RETURNING id
+`
+
+type SaveMatchResultsBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type SaveMatchResultsParams struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	VacancyID  uuid.UUID
+	MatchScore pgtype.Int4
+	AiSummary  pgtype.Text
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+}
+
+func (q *Queries) SaveMatchResults(ctx context.Context, db DBTX, arg []SaveMatchResultsParams) *SaveMatchResultsBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.UserID,
+			a.VacancyID,
+			a.MatchScore,
+			a.AiSummary,
+			a.CreatedAt,
+			a.UpdatedAt,
+		}
+		batch.Queue(saveMatchResults, vals...)
+	}
+	br := db.SendBatch(ctx, batch)
+	return &SaveMatchResultsBatchResults{br, len(arg), false}
+}
+
+func (b *SaveMatchResultsBatchResults) QueryRow(f func(int, uuid.UUID, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		var id uuid.UUID
+		if b.closed {
+			if f != nil {
+				f(t, id, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		row := b.br.QueryRow()
+		err := row.Scan(&id)
+		if f != nil {
+			f(t, id, err)
+		}
+	}
+}
+
+func (b *SaveMatchResultsBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}

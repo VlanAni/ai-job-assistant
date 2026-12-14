@@ -13,6 +13,11 @@ type CreateManyResult struct {
 }
 
 type ListVacanciesQuery struct {
+	Source   *string
+	Company  *string
+	Location *string
+	Limit    int32
+	Offset   int32
 }
 
 type VacancyRepository interface {

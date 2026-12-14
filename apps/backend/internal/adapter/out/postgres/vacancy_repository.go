@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"ai-job-assistant/backend/internal/adapter/out/postgres/mapper"
+	"ai-job-assistant/backend/internal/adapter/out/postgres/sqlc"
 	"ai-job-assistant/backend/internal/domain/model"
 	"ai-job-assistant/backend/internal/domain/port"
 	pkgerrs "ai-job-assistant/backend/pkg/errs"
@@ -15,11 +16,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type VacancyRepository struct {
 	BaseRepository
 }
+
+const defaultListLimit int32 = 20
 
 func NewVacancyRepository(
 	pgClient *pkgpostgres.Client,
@@ -87,9 +91,26 @@ func (r *VacancyRepository) Get(ctx context.Context, id uuid.UUID) (*model.Vacan
 }
 
 func (r *VacancyRepository) List(ctx context.Context, query port.ListVacanciesQuery) ([]*model.Vacancy, error) {
-	rows, err := r.q.ListVacancies(ctx, r.db(ctx))
+	params := sqlc.ListVacanciesParams{
+		RowLimit:  query.Limit,
+		RowOffset: query.Offset,
+	}
+	if params.RowLimit <= 0 {
+		params.RowLimit = defaultListLimit
+	}
+	if query.Source != nil {
+		params.Source = pgtype.Text{String: *query.Source, Valid: true}
+	}
+	if query.Company != nil {
+		params.Company = pgtype.Text{String: *query.Company, Valid: true}
+	}
+	if query.Location != nil {
+		params.Location = pgtype.Text{String: *query.Location, Valid: true}
+	}
+
+	rows, err := r.q.ListVacancies(ctx, r.db(ctx), params)
 	if err != nil {
 		return nil, err
 	}
-	return mapper.ToDomainVacancies(rows), nil
+	return mapper.ToDomainVacancyListRows(rows), nil
 }
