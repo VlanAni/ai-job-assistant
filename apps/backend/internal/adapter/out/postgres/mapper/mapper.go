@@ -49,7 +49,7 @@ func ToSQLCCreateVacancy(vacancy *model.Vacancy) sqlc.CreateVacancyParams {
 
 	eTypes := make([]sqlc.EmploymentType, 0, len(vacancy.EmploymentTypes()))
 	for _, rawEType := range vacancy.EmploymentTypes() {
-		eType := sqlc.EmploymentType(rawEType)
+		eType := sqlc.EmploymentType(strings.ToUpper(rawEType.String()))
 		eTypes = append(eTypes, eType)
 	}
 
@@ -81,7 +81,7 @@ func ToSQLCCreateVacancy(vacancy *model.Vacancy) sqlc.CreateVacancyParams {
 		SalaryFrom:      salaryFrom,
 		SalaryTo:        salaryTo,
 		Currency:        currency,
-		Grade:           sqlc.Grade(vacancy.Grade()),
+		Grade:           sqlc.Grade(strings.ToUpper(vacancy.Grade().String())),
 		EmploymentTypes: eTypes,
 		LocationText:    loc,
 		Country:         country,
