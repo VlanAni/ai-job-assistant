@@ -37,7 +37,15 @@ func HttpError(err error) *pkgerrs.OutErr {
 		case errors.Is(err, ucerrs.ErrCreateVacancyDB),
 			errors.Is(err, ucerrs.ErrCreateManyVacanciesDB),
 			errors.Is(err, ucerrs.ErrGetVacancyDB),
-			errors.Is(err, ucerrs.ErrListVacanciesDB):
+			errors.Is(err, ucerrs.ErrListVacanciesDB),
+			errors.Is(err, ucerrs.ErrGetUserDB),
+			errors.Is(err, ucerrs.ErrUpdateUserDB),
+			errors.Is(err, ucerrs.ErrUpsertUserDB),
+			errors.Is(err, ucerrs.ErrGetCVDB),
+			errors.Is(err, ucerrs.ErrUpsertCVDB),
+			errors.Is(err, ucerrs.ErrDeleteCVDB),
+			errors.Is(err, ucerrs.ErrGetUserSettingsDB),
+			errors.Is(err, ucerrs.ErrUpsertUserSettingsDB):
 			return pkgerrs.NewOutError(
 				http.StatusInternalServerError,
 				w.Public.Error(),
@@ -61,14 +69,18 @@ func HttpError(err error) *pkgerrs.OutErr {
 	}
 
 	switch {
-	case errors.Is(err, ucerrs.ErrVacancyNotFound):
+	case errors.Is(err, ucerrs.ErrVacancyNotFound),
+		errors.Is(err, ucerrs.ErrUserNotFound),
+		errors.Is(err, ucerrs.ErrCVNotFound),
+		errors.Is(err, ucerrs.ErrUserSettingsNotFound):
 		return pkgerrs.NewOutError(
 			http.StatusNotFound,
 			err.Error(),
 			nil,
 		)
 
-	case errors.Is(err, ucerrs.ErrVacancyAlreadyExists):
+	case errors.Is(err, ucerrs.ErrVacancyAlreadyExists),
+		errors.Is(err, ucerrs.ErrUsernameAlreadyExists):
 		return pkgerrs.NewOutError(
 			http.StatusConflict,
 			err.Error(),

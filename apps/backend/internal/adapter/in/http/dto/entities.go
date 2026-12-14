@@ -49,3 +49,33 @@ type VacancyResponse struct {
 	PublishedAt     time.Time    `json:"published_at"`
 	ParsedAt        time.Time    `json:"parsed_at"`
 }
+
+type UserResponse struct {
+	ID         string    `json:"id"`
+	TelegramID int64     `json:"telegram_id"`
+	Username   *string   `json:"username"`
+	FirstName  *string   `json:"first_name"`
+	LastName   *string   `json:"last_name"`
+	Language   string    `json:"language"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+type CVResponse struct {
+	ID        string    `json:"id"`
+	UserID    string    `json:"user_id"`
+	FileID    string    `json:"cv_file_id"`
+	Path      string    `json:"cv_path"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type UserSettingsResponse struct {
+	ID              int64     `json:"id"`
+	UserID          string    `json:"user_id"`
+	Skills          []string  `json:"skills"`
+	Grade           *string   `json:"grade"`
+	EmploymentTypes []string  `json:"employment_types"`
+	Location        *string   `json:"location"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}

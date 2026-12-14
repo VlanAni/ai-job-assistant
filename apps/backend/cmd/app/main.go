@@ -4,6 +4,7 @@ import (
 	"ai-job-assistant/backend/cmd/app/config"
 	adapterhttp "ai-job-assistant/backend/internal/adapter/in/http"
 	adapterpg "ai-job-assistant/backend/internal/adapter/out/postgres"
+	useruc "ai-job-assistant/backend/internal/app/usecase/user"
 	vacancyuc "ai-job-assistant/backend/internal/app/usecase/vacancy"
 	pkgpostgres "ai-job-assistant/backend/pkg/postgres"
 	"context"
@@ -91,20 +92,40 @@ func runServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) err
 
 	// Repositories
 	vacancyRepo := adapterpg.NewVacancyRepository(pgClient, txManager, trmpgx.DefaultCtxGetter)
+	userRepo := adapterpg.NewUserRepository(pgClient, txManager, trmpgx.DefaultCtxGetter)
+	userSettingsRepo := adapterpg.NewUserSettingsRepository(pgClient, txManager, trmpgx.DefaultCtxGetter)
 
 	// UCs
 	createVacancyUC := vacancyuc.NewCreateVacancyUC(vacancyRepo)
 	insertVacanciesUC := vacancyuc.NewInsertVacanciesUC(vacancyRepo)
 	getVacancyUC := vacancyuc.NewGetVacancyUC(vacancyRepo)
+	listVacanciesUC := vacancyuc.NewListVacanciesUC(vacancyRepo)
+
+	upsertUserUC := useruc.NewUpsertUserUC(userRepo)
+	lookupUserUC := useruc.NewLookupUserUC(userRepo)
+	getUserUC := useruc.NewGetUserUC(userRepo)
+	patchUserUC := useruc.NewPatchUserUC(userRepo)
+	getUserCVUC := useruc.NewGetUserCVUC(userRepo)
+	upsertUserCVUC := useruc.NewUpsertUserCVUC(userRepo)
+	deleteUserCVUC := useruc.NewDeleteUserCVUC(userRepo)
+	getUserSettingsUC := useruc.NewGetUserSettingsUC(userSettingsRepo)
+	upsertUserSettingsUC := useruc.NewUpsertUserSettingsUC(userRepo, userSettingsRepo)
 
 	// Handlers
 	vacancyHandler := adapterhttp.NewVacancyHandler(
 		logger, createVacancyUC,
 		insertVacanciesUC, getVacancyUC,
+		listVacanciesUC,
+	)
+	userHandler := adapterhttp.NewUserHandler(
+		logger, upsertUserUC, lookupUserUC,
+		getUserUC, patchUserUC,
+		getUserCVUC, upsertUserCVUC, deleteUserCVUC,
+		getUserSettingsUC, upsertUserSettingsUC,
 	)
 
 	// Router
-	router := adapterhttp.NewRouter(vacancyHandler).InitRoutes()
+	router := adapterhttp.NewRouter(vacancyHandler, userHandler).InitRoutes()
 
 	// Launch server with graceful shutdown
 	srv := &http.Server{

@@ -9,11 +9,13 @@ import (
 
 type Router struct {
 	Vacancy *VacancyHandler
+	User    *UserHandler
 }
 
-func NewRouter(vacancy *VacancyHandler) *Router {
+func NewRouter(vacancy *VacancyHandler, user *UserHandler) *Router {
 	return &Router{
 		Vacancy: vacancy,
+		User:    user,
 	}
 }
 
@@ -48,9 +50,24 @@ func (r *Router) InitRoutes() *echo.Echo {
 	// --- API V1 ---
 	v1 := router.Group("/api/v1")
 	{
+		// --- USERS ---
+		users := v1.Group("/users")
+		{
+			users.POST("", r.User.Upsert)
+			users.GET("/lookup", r.User.Lookup)
+			users.GET("/:id", r.User.Get)
+			users.PATCH("/:id", r.User.Patch)
+			users.GET("/:id/cv", r.User.GetCV)
+			users.POST("/:id/cv", r.User.UpsertCV)
+			users.DELETE("/:id/cv", r.User.DeleteCV)
+			users.GET("/:id/settings", r.User.GetSettings)
+			users.PUT("/:id/settings", r.User.UpsertSettings)
+		}
+
 		// --- VACANCIES ---
 		vacancies := v1.Group("/vacancies")
 		{
+			vacancies.GET("", r.Vacancy.List)
 			vacancies.POST("", r.Vacancy.Create)
 			vacancies.POST("/batch", r.Vacancy.Insert)
 			vacancies.GET("/:id", r.Vacancy.Get)
