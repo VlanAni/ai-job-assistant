@@ -1,25 +1,85 @@
-import {Link, useLoaderData} from "react-router";
+import {Link, useLoaderData, useNavigate, type LoaderFunctionArgs} from "react-router";
 
+import {listRecommendations} from "../data/recommendations";
 import {listVacancies} from "../data/vacancies";
+import {getRecommendationsPath, getVacancyView, matchThresholds, vacanciesPath} from "./vacancy-navigation";
 import "./vacancies.css";
 
+export async function loadVacanciesPage({request}: LoaderFunctionArgs) {
+  const view = getVacancyView(request.url);
+  if (view.personal) {
+    const recommendations = await listRecommendations();
+    const entries = recommendations?.filter(({score}) => score >= view.minimumMatch) ?? [];
+    return {view, entries, needsResume: recommendations === null};
+  }
+
+  const vacancies = await listVacancies();
+  return {view, entries: vacancies.map((vacancy) => ({vacancy, score: undefined})), needsResume: false};
+}
+
 export function VacanciesPage() {
-  const vacancies = useLoaderData<typeof listVacancies>();
+  const {view, entries, needsResume} = useLoaderData<typeof loadVacanciesPage>();
+  const navigate = useNavigate();
 
   return (
     <div className="vacancy-page">
       <h1>Вакансии</h1>
-      <ul className="vacancy-list">
-        {vacancies.map(({id, title, company, location, salary}) => (
-          <li key={id} className="vacancy-panel vacancy-preview">
-            <h2>{title}</h2>
-            <p className="vacancy-note">{[company, location.text, salary].join(" · ")}</p>
-            <Link to={`/vacancies/${id}`} aria-label={`Открыть вакансию «${title}»`}>
-              Открыть вакансию
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <nav aria-label="Списки вакансий">
+        <Link to={vacanciesPath} aria-current={view.personal ? undefined : "page"}>Все вакансии</Link>
+        <Link to={getRecommendationsPath()} aria-current={view.personal ? "page" : undefined}>Для вас</Link>
+      </nav>
+      {needsResume && (
+        <section className="vacancy-panel" aria-labelledby="add-resume-heading">
+          <h2 id="add-resume-heading">Добавьте резюме</h2>
+          <p className="vacancy-note">Тогда мы сможем подобрать вакансии под ваш опыт</p>
+          <Link to="/profile" className="button button-primary">Загрузить резюме</Link>
+        </section>
+      )}
+      {view.personal && !needsResume && (
+        <label className="vacancy-filter">
+          <span className="vacancy-note">Совпадение</span>
+          <select
+            className="button button-secondary"
+            value={view.minimumMatch}
+            onChange={(event) => void navigate(getRecommendationsPath(Number(event.currentTarget.value)))}
+          >
+            {matchThresholds.map((threshold) => (
+              <option key={threshold} value={threshold}>{threshold ? `От ${threshold}%` : "Любое"}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {entries.length > 0 && (
+        <ul className="vacancy-list">
+          {entries.map(({vacancy: {id, title, company, location, salary}, score}) => (
+            <li key={id} className="vacancy-panel vacancy-preview">
+              <h2>{title}</h2>
+              <p className="vacancy-note">
+                {[company, location.text, score === undefined ? salary : `Совпадение ${score}%`].join(" · ")}
+              </p>
+              <Link to={`${vacanciesPath}/${id}${view.search}`} aria-label={`Открыть вакансию «${title}»`}>
+                Открыть вакансию
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!needsResume && entries.length === 0 && (
+        <section className="vacancy-panel" aria-labelledby="empty-vacancies-heading">
+          <h2 id="empty-vacancies-heading">Вакансий не найдено</h2>
+          {view.minimumMatch ? (
+            <>
+              <p className="vacancy-note">Попробуйте убрать фильтр по совпадению</p>
+              <Link to={getRecommendationsPath()} className="button button-primary">Сбросить фильтр</Link>
+            </>
+          ) : (
+            <>
+              <p className="vacancy-note">Попробуйте изменить настройки поиска</p>
+              <Link to="/profile" className="button button-secondary">В профиль</Link>
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }

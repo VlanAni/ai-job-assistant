@@ -67,6 +67,22 @@
   gap: 0.5rem;
 }
 
+.vacancy-panel .button {
+  justify-self: start;
+}
+
+.vacancy-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vacancy-filter select {
+  border-color: #8a929f;
+}
+
 @media (max-width: 40rem) {
   .vacancy-page {
     padding-top: 0;

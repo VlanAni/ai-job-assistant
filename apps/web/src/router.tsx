@@ -1,11 +1,10 @@
 import {createBrowserRouter, Link, NavLink, Outlet, replace} from "react-router";
 
 import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
-import {listVacancies} from "./data/vacancies";
 import { ProfilePage } from "./profile/ProfilePage";
 import {SignInPage} from "./SignInPage";
 import {loadVacancyDetails, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
-import {VacanciesPage} from "./vacancies/VacanciesPage";
+import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
 
 const pages = {
   profile: { path: "/profile", title: "Профиль" },
@@ -77,7 +76,7 @@ export const router = createBrowserRouter([
       {
         path: pages.vacancies.path,
         element: <VacanciesPage />,
-        loader: listVacancies,
+        loader: loadVacanciesPage,
         hydrateFallbackElement: vacanciesLoading,
       },
       {

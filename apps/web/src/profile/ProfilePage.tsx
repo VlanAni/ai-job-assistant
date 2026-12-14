@@ -1,6 +1,8 @@
-import { useState, type ChangeEvent } from "react";
+import {useState, type ChangeEvent} from "react";
+import {Link} from "react-router";
 
-import { loadResume, selectResume } from "../data/resume";
+import {loadResume, selectResume} from "../data/resume";
+import {getRecommendationsPath} from "../vacancies/vacancy-navigation";
 import { SearchSettingsForm } from "./SearchSettingsForm";
 import "./profile.css";
 
@@ -52,6 +54,11 @@ export function ProfilePage() {
         {error && <p id="resume-error" className="profile-error" role="alert">{error}</p>}
       </section>
       <SearchSettingsForm />
+      {resume && (
+        <Link to={getRecommendationsPath()} className="button button-primary profile-recommendations">
+          Посмотреть рекомендации
+        </Link>
+      )}
     </div>
   );
 }
