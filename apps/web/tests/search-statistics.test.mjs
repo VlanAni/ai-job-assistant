@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 
 import {selectResume} from "../src/data/resume.ts";
+import {saveSearchSettings} from "../src/data/search-settings.ts";
 import {getSearchStatistics} from "../src/data/search-statistics.ts";
 import {markRecommendationViewed, setVacancyFavorite} from "../src/data/vacancy-activity.ts";
 import {createMemoryStorage} from "./helpers/memory-storage.mjs";
@@ -38,4 +39,13 @@ test("statistics count favorites from both lists and reflect removals", async ()
   setVacancyFavorite(recommendation, false, storage);
 
   assert.deepEqual(await getSearchStatistics(storage), {recommendations: 1, viewed: 0, favorites: 1});
+});
+
+test("saved vacancies remain counted when preferences give an empty recommendation list", async () => {
+  const storage = createMemoryStorage();
+  selectResume({name: "resume.pdf", size: 128, type: "application/pdf"}, storage);
+  setVacancyFavorite(recommendation, true, storage);
+  saveSearchSettings({skills: "Swift", grade: "JUNIOR", location: "Новосибирск", employmentType: "REMOTE"}, storage);
+
+  assert.deepEqual(await getSearchStatistics(storage), {recommendations: 0, viewed: 0, favorites: 1});
 });

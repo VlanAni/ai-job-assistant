@@ -5,7 +5,7 @@ import {listVacancies} from "./vacancies.ts";
 
 export async function getSearchStatistics(storage: DemoStorage = demoStorage) {
   const recommendations = await listRecommendations(storage);
-  if (!recommendations?.length) {
+  if (recommendations === null) {
     return {recommendations: 0, viewed: 0, favorites: 0};
   }
 
