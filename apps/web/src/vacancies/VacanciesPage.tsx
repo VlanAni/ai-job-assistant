@@ -1,9 +1,10 @@
 import {Link, useLoaderData, useNavigate, type LoaderFunctionArgs} from "react-router";
 
+import {publicVacancyApi} from "../data/public-vacancy-api";
 import {listRecommendations} from "../data/recommendations";
 import {getVacancyActivity} from "../data/vacancy-activity";
 import {listVacancies, type Vacancy} from "../data/vacancies";
-import {getRecommendationsPath, getVacancyView, matchThresholds, vacanciesPath} from "./vacancy-navigation";
+import {getCatalogPath, getRecommendationsPath, getVacancyView, matchThresholds, vacanciesPath} from "./vacancy-navigation";
 import "./vacancies.css";
 
 function toListEntry(vacancy: Vacancy, score?: number) {
@@ -17,16 +18,28 @@ export async function loadVacanciesPage({request}: LoaderFunctionArgs) {
     const entries = recommendations
       ?.filter(({score}) => score >= view.minimumMatch)
       .map(({vacancy, score}) => toListEntry(vacancy, score)) ?? [];
-    return {view, entries, needsResume: recommendations === null};
+    return {view, entries, needsResume: recommendations === null, pagination: null};
+  }
+
+  if (publicVacancyApi) {
+    const {items, ...pagination} = await publicVacancyApi.list(view.offset, request.signal);
+    const entries = items.map((vacancy) => ({vacancy, score: undefined, viewed: false, favorite: false}));
+    return {view, entries, needsResume: false, pagination};
   }
 
   const vacancies = await listVacancies();
-  return {view, entries: vacancies.map((vacancy) => toListEntry(vacancy)), needsResume: false};
+  return {view, entries: vacancies.map((vacancy) => toListEntry(vacancy)), needsResume: false, pagination: null};
 }
 
 export function VacanciesPage() {
-  const {view, entries, needsResume} = useLoaderData<typeof loadVacanciesPage>();
+  const {view, entries, needsResume, pagination} = useLoaderData<typeof loadVacanciesPage>();
   const navigate = useNavigate();
+  const previousPage = pagination && pagination.offset > 0
+    ? getCatalogPath(Math.max(0, pagination.offset - pagination.limit))
+    : null;
+  const nextPage = pagination && pagination.offset + pagination.limit < pagination.total
+    ? getCatalogPath(pagination.offset + pagination.limit)
+    : null;
 
   return (
     <div className="cabinet-page">
@@ -85,13 +98,19 @@ export function VacanciesPage() {
               <p className="cabinet-note">Попробуйте убрать фильтр по совпадению</p>
               <Link to={getRecommendationsPath()} className="button button-primary">Сбросить фильтр</Link>
             </>
-          ) : (
+          ) : view.personal && (
             <>
               <p className="cabinet-note">Попробуйте изменить настройки поиска</p>
               <Link to="/profile" className="button button-secondary">В профиль</Link>
             </>
           )}
         </section>
+      )}
+      {(previousPage || nextPage) && (
+        <nav aria-label="Страницы каталога">
+          {previousPage && <Link to={previousPage}>Предыдущая страница</Link>}
+          {nextPage && <Link to={nextPage}>Следующая страница</Link>}
+        </nav>
       )}
     </div>
   );

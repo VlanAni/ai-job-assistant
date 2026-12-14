@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 
 import {createPublicVacancyApi} from "../src/data/public-vacancy-api.ts";
+import {getVacancyView} from "../src/vacancies/vacancy-navigation.ts";
 
 const firstId = "6a2f1301-d9b9-4caa-90a0-5efddd080b14";
 const secondId = "291cc4de-c990-4764-9f31-cc9462463628";
@@ -94,4 +95,22 @@ test("the card shares only an HTTP or HTTPS source link", async () => {
   const api = createPublicVacancyApi(baseUrl, async () => Response.json({...vacancy, url: "mailto:hr@example.test"}));
 
   assert.equal((await api.get(firstId)).sourceUrl, null);
+});
+
+test("a public vacancy from a later page returns to that page", () => {
+  const view = getVacancyView(`https://example.test/vacancies/${firstId}?offset=20`);
+
+  assert.equal(view.offset, 20);
+  assert.equal(view.search, "?offset=20");
+  assert.equal(view.listPath, "/vacancies?offset=20");
+});
+
+test("bad offsets and offsets in the recommendation tab do not change the page", () => {
+  const badOffset = getVacancyView("https://example.test/vacancies?offset=-20");
+  const personal = getVacancyView("https://example.test/vacancies?tab=for-you&match=80&offset=20");
+
+  assert.equal(badOffset.offset, 0);
+  assert.equal(badOffset.listPath, "/vacancies");
+  assert.equal(personal.offset, 0);
+  assert.equal(personal.listPath, "/vacancies?tab=for-you&match=80");
 });

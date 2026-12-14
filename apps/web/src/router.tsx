@@ -7,6 +7,7 @@ import {SignInPage} from "./SignInPage";
 import {StatisticsPage} from "./StatisticsPage";
 import {loadVacancyDetails, updateVacancyFavorite, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
 import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
+import {VacancyLoadError} from "./vacancies/VacancyLoadError";
 
 const pages = {
   profile: { path: "/profile", title: "Профиль" },
@@ -49,6 +50,7 @@ function signInDestination(request: Request) {
 
 const cabinetLoading = <p role="status">Загрузка кабинета…</p>;
 const vacanciesLoading = <p role="status">Загрузка вакансий…</p>;
+const vacanciesError = <VacancyLoadError />;
 
 export const router = createBrowserRouter([
   {
@@ -79,6 +81,7 @@ export const router = createBrowserRouter([
         path: pages.vacancies.path,
         element: <VacanciesPage />,
         loader: loadVacanciesPage,
+        errorElement: vacanciesError,
         hydrateFallbackElement: vacanciesLoading,
       },
       {
@@ -86,6 +89,7 @@ export const router = createBrowserRouter([
         element: <VacancyDetailsPage />,
         loader: loadVacancyDetails,
         action: updateVacancyFavorite,
+        errorElement: vacanciesError,
         hydrateFallbackElement: vacanciesLoading,
       },
       {
