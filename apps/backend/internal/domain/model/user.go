@@ -173,6 +173,17 @@ func (u *User) UpdateCV(fileID, path string) error {
 	return nil
 }
 
+func (u *User) RemoveCV() error {
+	if u.cv == nil {
+		return pkgerrs.NewObjectNotFoundError("cv", u.id.String())
+	}
+
+	u.cv = nil
+	u.updatedAt = time.Now().UTC()
+
+	return nil
+}
+
 func validateUserProfile(username, firstName, lastName *string) error {
 	if username != nil && len(*username) == 0 {
 		return pkgerrs.NewValueInvalidError("username")

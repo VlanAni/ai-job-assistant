@@ -186,3 +186,23 @@ func TestUser_UpdateCV(t *testing.T) {
 	assert.Equal(t, "/storage/cvs/2.pdf", cv.Path())
 	assert.False(t, user.UpdatedAt().Before(userBefore))
 }
+
+func TestUser_RemoveCV(t *testing.T) {
+	user, err := NewUser(12345, nil, nil, nil, nil, nil)
+	assert.NoError(t, err)
+
+	err = user.RemoveCV()
+	assert.Error(t, err)
+
+	cv, err := NewCV(user.ID(), "file_1", "/storage/cvs/1.pdf")
+	assert.NoError(t, err)
+	assert.NoError(t, user.AttachCV(cv))
+	assert.True(t, user.HasCV())
+
+	userBefore := user.UpdatedAt()
+	err = user.RemoveCV()
+	assert.NoError(t, err)
+	assert.False(t, user.HasCV())
+	assert.Nil(t, user.CV())
+	assert.False(t, user.UpdatedAt().Before(userBefore))
+}
