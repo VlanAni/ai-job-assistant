@@ -125,7 +125,7 @@ func runServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) err
 	)
 
 	// Router
-	router := adapterhttp.NewRouter(vacancyHandler, userHandler).InitRoutes()
+	router := adapterhttp.NewRouter(vacancyHandler, userHandler, logger).InitRoutes()
 
 	// Launch server with graceful shutdown
 	srv := &http.Server{

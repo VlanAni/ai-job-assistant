@@ -76,7 +76,7 @@ func (uc *PatchUserUC) validateInput(in *dto.PatchUserInput) error {
 	if in.ID == uuid.Nil {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueRequiredError("id"),
+			pkgerrs.WithLocation(pkgerrs.NewValueRequiredError("id"), pkgerrs.LocationPath),
 		)
 	}
 	return nil

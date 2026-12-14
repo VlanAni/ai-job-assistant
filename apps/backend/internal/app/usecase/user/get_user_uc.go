@@ -44,7 +44,7 @@ func (uc *GetUserUC) validateInput(in *dto.GetUserInput) error {
 	if in.ID == uuid.Nil {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueRequiredError("id"),
+			pkgerrs.WithLocation(pkgerrs.NewValueRequiredError("id"), pkgerrs.LocationPath),
 		)
 	}
 	return nil

@@ -250,7 +250,7 @@ func TestHttpError_UserAndSettingsErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			out := HttpError(tt.err)
 			assert.NotNil(t, out)
-			assert.Equal(t, tt.expectedCode, out.Code)
+			assert.Equal(t, tt.expectedCode, out.Status)
 		})
 	}
 }

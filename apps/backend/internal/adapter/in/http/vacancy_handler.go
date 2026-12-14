@@ -40,7 +40,7 @@ func (h *VacancyHandler) Create(c echo.Context) error {
 	var req httpdto.CreateVacancyRequest
 
 	if err := c.Bind(&req); err != nil {
-		return h.returnErr(c, "binding failed", pkgerrs.ErrInvalidJSON)
+		return h.returnErr(c, "binding failed", err)
 	}
 
 	out, err := h.createVacancyUC.Execute(
@@ -68,7 +68,7 @@ func (h *VacancyHandler) Insert(c echo.Context) error {
 	var req httpdto.InsertVacanciesRequest
 
 	if err := c.Bind(&req); err != nil {
-		return h.returnErr(c, "binding failed", pkgerrs.ErrInvalidJSON)
+		return h.returnErr(c, "binding failed", err)
 	}
 
 	out, err := h.insertVacanciesUC.Execute(
@@ -116,7 +116,7 @@ func (h *VacancyHandler) List(c echo.Context) error {
 	var req httpdto.ListVacanciesRequest
 
 	if err := c.Bind(&req); err != nil {
-		return h.returnErr(c, "binding failed", pkgerrs.ErrInvalidJSON)
+		return h.returnErr(c, "binding failed", err)
 	}
 
 	out, err := h.listVacanciesUC.Execute(

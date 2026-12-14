@@ -2,8 +2,38 @@ package dto
 
 import "time"
 
+type ErrorCode string
+
+const (
+	ErrorCodeInvalidRequest       ErrorCode = "invalid_request"
+	ErrorCodeUnauthenticated      ErrorCode = "unauthenticated"
+	ErrorCodeTokenExpired         ErrorCode = "token_expired"
+	ErrorCodePermissionDenied     ErrorCode = "permission_denied"
+	ErrorCodeNotFound             ErrorCode = "not_found"
+	ErrorCodeConflict             ErrorCode = "conflict"
+	ErrorCodePayloadTooLarge      ErrorCode = "payload_too_large"
+	ErrorCodeUnsupportedMediaType ErrorCode = "unsupported_media_type"
+	ErrorCodeValidationFailed     ErrorCode = "validation_failed"
+	ErrorCodeRateLimited          ErrorCode = "rate_limited"
+	ErrorCodeInternalError        ErrorCode = "internal_error"
+)
+
+type ErrorDetail struct {
+	Location string `json:"location,omitempty"`
+	Field    string `json:"field,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+	Message  string `json:"message"`
+}
+
+type ErrorBody struct {
+	Code      ErrorCode     `json:"code"`
+	Message   string        `json:"message"`
+	Details   []ErrorDetail `json:"details,omitempty"`
+	RequestID string        `json:"request_id"`
+}
+
 type ErrorResponse struct {
-	Error string `json:"error"`
+	Error ErrorBody `json:"error"`
 }
 
 type SalaryDTO struct {

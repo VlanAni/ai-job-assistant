@@ -56,7 +56,7 @@ func (h *UserHandler) Upsert(c echo.Context) error {
 	var req httpdto.UpsertUserRequest
 
 	if err := c.Bind(&req); err != nil {
-		return returnErr(c, h.log, "binding failed", pkgerrs.ErrInvalidJSON)
+		return returnErr(c, h.log, "binding failed", err)
 	}
 
 	out, err := h.upsertUserUC.Execute(
@@ -86,7 +86,7 @@ func (h *UserHandler) Lookup(c echo.Context) error {
 	var req httpdto.LookupUserRequest
 
 	if err := c.Bind(&req); err != nil {
-		return returnErr(c, h.log, "binding failed", pkgerrs.ErrInvalidJSON)
+		return returnErr(c, h.log, "binding failed", err)
 	}
 
 	out, err := h.lookupUserUC.Execute(
@@ -126,7 +126,7 @@ func (h *UserHandler) Patch(c echo.Context) error {
 	var req httpdto.PatchUserRequest
 
 	if err := c.Bind(&req); err != nil {
-		return returnErr(c, h.log, "binding failed", pkgerrs.ErrInvalidJSON)
+		return returnErr(c, h.log, "binding failed", err)
 	}
 
 	if _, err := uuid.Parse(req.ID); err != nil {
@@ -170,7 +170,7 @@ func (h *UserHandler) UpsertCV(c echo.Context) error {
 	var req httpdto.UpsertUserCVRequest
 
 	if err := c.Bind(&req); err != nil {
-		return returnErr(c, h.log, "binding failed", pkgerrs.ErrInvalidJSON)
+		return returnErr(c, h.log, "binding failed", err)
 	}
 
 	if _, err := uuid.Parse(req.ID); err != nil {
@@ -235,7 +235,7 @@ func (h *UserHandler) UpsertSettings(c echo.Context) error {
 	var req httpdto.UpsertUserSettingsRequest
 
 	if err := c.Bind(&req); err != nil {
-		return returnErr(c, h.log, "binding failed", pkgerrs.ErrInvalidJSON)
+		return returnErr(c, h.log, "binding failed", err)
 	}
 
 	if _, err := uuid.Parse(req.ID); err != nil {

@@ -60,7 +60,7 @@ func (uc *UpsertUserCVUC) validateInput(in *dto.UpsertUserCVInput) error {
 	if in.UserID == uuid.Nil {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueRequiredError("user_id"),
+			pkgerrs.WithLocation(pkgerrs.NewValueRequiredError("user_id"), pkgerrs.LocationPath),
 		)
 	}
 	if in.FileID == "" {

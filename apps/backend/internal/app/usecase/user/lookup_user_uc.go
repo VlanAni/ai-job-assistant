@@ -53,21 +53,21 @@ func (uc *LookupUserUC) validateInput(in *dto.LookupUserInput) error {
 	if hasTelegramID == hasUsername {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueInvalidError("telegram_id_or_username"),
+			pkgerrs.WithLocation(pkgerrs.NewValueInvalidError("telegram_id_or_username"), pkgerrs.LocationQuery),
 		)
 	}
 
 	if hasTelegramID && *in.TelegramID <= 0 {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueInvalidError("telegram_id"),
+			pkgerrs.WithLocation(pkgerrs.NewValueInvalidError("telegram_id"), pkgerrs.LocationQuery),
 		)
 	}
 
 	if hasUsername && *in.Username == "" {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueInvalidError("username"),
+			pkgerrs.WithLocation(pkgerrs.NewValueInvalidError("username"), pkgerrs.LocationQuery),
 		)
 	}
 

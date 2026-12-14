@@ -1,6 +1,7 @@
 package http
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
@@ -10,17 +11,20 @@ import (
 type Router struct {
 	Vacancy *VacancyHandler
 	User    *UserHandler
+	log     *slog.Logger
 }
 
-func NewRouter(vacancy *VacancyHandler, user *UserHandler) *Router {
+func NewRouter(vacancy *VacancyHandler, user *UserHandler, log *slog.Logger) *Router {
 	return &Router{
 		Vacancy: vacancy,
 		User:    user,
+		log:     log,
 	}
 }
 
 func (r *Router) InitRoutes() *echo.Echo {
 	router := echo.New()
+	router.HTTPErrorHandler = HTTPErrorHandler(r.log)
 
 	// TODO: Switch it to the editable list of ips (config)
 	router.Use(middleware.CORSWithConfig(middleware.CORSConfig{
@@ -29,6 +33,7 @@ func (r *Router) InitRoutes() *echo.Echo {
 		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization, "X-API-Key"},
 	}))
 
+	router.Use(middleware.RequestID())
 	router.Use(middleware.Recover())
 	router.Use(middleware.RequestLogger())
 

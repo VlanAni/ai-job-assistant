@@ -57,7 +57,7 @@ func (uc *UpsertUserSettingsUC) buildSettings(in *dto.UpsertUserSettingsInput) (
 	if in.UserID == uuid.Nil {
 		return nil, ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueRequiredError("user_id"),
+			pkgerrs.WithLocation(pkgerrs.NewValueRequiredError("user_id"), pkgerrs.LocationPath),
 		)
 	}
 

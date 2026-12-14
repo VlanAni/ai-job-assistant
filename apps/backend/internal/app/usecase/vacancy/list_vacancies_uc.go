@@ -43,13 +43,13 @@ func (uc *ListVacanciesUC) buildQuery(in *dto.ListVacanciesInput) (port.ListVaca
 	if in.Limit < 0 || in.Limit > maxListLimit {
 		return port.ListVacanciesQuery{}, ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueInvalidError("limit"),
+			pkgerrs.WithLocation(pkgerrs.NewValueInvalidError("limit"), pkgerrs.LocationQuery),
 		)
 	}
 	if in.Offset < 0 {
 		return port.ListVacanciesQuery{}, ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueInvalidError("offset"),
+			pkgerrs.WithLocation(pkgerrs.NewValueInvalidError("offset"), pkgerrs.LocationQuery),
 		)
 	}
 
@@ -62,7 +62,7 @@ func (uc *ListVacanciesUC) buildQuery(in *dto.ListVacanciesInput) (port.ListVaca
 	if in.Source != nil {
 		src, err := model.NewVacancySource(*in.Source)
 		if err != nil {
-			return port.ListVacanciesQuery{}, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
+			return port.ListVacanciesQuery{}, ucerrs.Wrap(ucerrs.ErrInvalidInput, pkgerrs.WithLocation(err, pkgerrs.LocationQuery))
 		}
 		s := src.String()
 		sourcePtr = &s
@@ -74,7 +74,7 @@ func (uc *ListVacanciesUC) buildQuery(in *dto.ListVacanciesInput) (port.ListVaca
 		if trimmed == "" {
 			return port.ListVacanciesQuery{}, ucerrs.Wrap(
 				ucerrs.ErrInvalidInput,
-				pkgerrs.NewValueInvalidError("company"),
+				pkgerrs.WithLocation(pkgerrs.NewValueInvalidError("company"), pkgerrs.LocationQuery),
 			)
 		}
 		companyPtr = &trimmed
@@ -86,7 +86,7 @@ func (uc *ListVacanciesUC) buildQuery(in *dto.ListVacanciesInput) (port.ListVaca
 		if trimmed == "" {
 			return port.ListVacanciesQuery{}, ucerrs.Wrap(
 				ucerrs.ErrInvalidInput,
-				pkgerrs.NewValueInvalidError("location"),
+				pkgerrs.WithLocation(pkgerrs.NewValueInvalidError("location"), pkgerrs.LocationQuery),
 			)
 		}
 		locationPtr = &trimmed
