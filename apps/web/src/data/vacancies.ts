@@ -1,28 +1,52 @@
-interface VacancySummary {
+import type {SearchSettings} from "./search-settings.ts";
+
+export interface Vacancy {
   readonly id: string;
   readonly title: string;
-  readonly company?: string | null;
+  readonly company: string;
   readonly source: string;
-  readonly location?: { readonly text: string };
+  readonly sourceUrl: string;
+  readonly location: {readonly text: string};
+  readonly salary: string;
+  readonly description: string;
+  readonly skills: readonly string[];
+  readonly grade: Exclude<SearchSettings["grade"], "">;
+  readonly employmentType: Exclude<SearchSettings["employmentType"], "">;
 }
 
-const demoVacancies: readonly VacancySummary[] = [
+const demoVacancies: readonly Vacancy[] = [
   {
     id: "c2d960dc-3e8b-4bbe-a71f-6bbc540f09e4",
     title: "Junior Python-разработчик",
     company: "Студия Маяк",
     source: "HH.ru",
-    location: { text: "Удалённо" },
+    sourceUrl: "https://hh.ru/search/vacancy?text=Python",
+    location: {text: "Удалённо"},
+    salary: "от 80 000 ₽ в месяц",
+    description: "Поддерживать API и писать простые SQL-запросы. Подойдёт базовый опыт с Python и Git",
+    skills: ["Python", "SQL", "Git"],
+    grade: "JUNIOR",
+    employmentType: "REMOTE",
   },
   {
     id: "161ca34c-8146-4197-95b3-6243181e63be",
     title: "Стажёр QA",
     company: "Команда Линия",
     source: "HH.ru",
-    location: { text: "Новосибирск" },
+    sourceUrl: "https://hh.ru/search/vacancy?text=QA",
+    location: {text: "Новосибирск"},
+    salary: "от 45 000 ₽ в месяц",
+    description: "Проверять новые функции, описывать ошибки и обновлять чек-листы",
+    skills: ["QA", "Тестирование", "Postman"],
+    grade: "INTERN",
+    employmentType: "OFFICE",
   },
 ];
 
-export async function listVacancies(): Promise<readonly VacancySummary[]> {
+export async function listVacancies(): Promise<readonly Vacancy[]> {
   return demoVacancies;
+}
+
+export function getVacancy(id: string | undefined): Vacancy | null {
+  return demoVacancies.find((vacancy) => vacancy.id === id) ?? null;
 }

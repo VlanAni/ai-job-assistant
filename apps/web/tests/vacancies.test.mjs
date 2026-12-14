@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { listVacancies } from "../src/data/vacancies.ts";
+import {getVacancy, listVacancies} from "../src/data/vacancies.ts";
 
 test("the demo catalog contains distinct UUIDs for vacancy links", async () => {
   const vacancies = await listVacancies();
@@ -23,4 +23,18 @@ test("reloading the demo catalog keeps its vacancy IDs stable", async () => {
     secondLoad.map(({ id }) => id),
     firstLoad.map(({ id }) => id),
   );
+});
+
+test("a vacancy ID opens the same record as the catalog", async () => {
+  const [first] = await listVacancies();
+  const vacancy = getVacancy(first.id);
+
+  assert.equal(vacancy?.title, first.title);
+  assert.ok(vacancy.description);
+  assert.ok(vacancy.salary);
+  assert.equal(new URL(vacancy.sourceUrl).hostname, "hh.ru");
+});
+
+test("an unknown vacancy ID does not open a different record", () => {
+  assert.equal(getVacancy("00000000-0000-4000-8000-000000000000"), null);
 });
