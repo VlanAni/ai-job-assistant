@@ -167,6 +167,18 @@ func ToGetVacancyOutput(v *model.Vacancy) *dto.GetVacancyOutput {
 	return &res
 }
 
+func ToListVacanciesOutput(vacancies []*model.Vacancy, limit, offset int32) *dto.ListVacanciesOutput {
+	items := make([]dto.VacancyDTO, len(vacancies))
+	for i, v := range vacancies {
+		items[i] = *ToVacancyDTO(v)
+	}
+	return &dto.ListVacanciesOutput{
+		Items:  items,
+		Limit:  limit,
+		Offset: offset,
+	}
+}
+
 func ToUserDTO(u *model.User) *dto.UserDTO {
 	if u == nil {
 		return nil
