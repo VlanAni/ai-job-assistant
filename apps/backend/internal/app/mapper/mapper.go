@@ -258,3 +258,41 @@ func ToUpsertUserCVOutput(cv *model.CV) *dto.UpsertUserCVOutput {
 	res := dto.UpsertUserCVOutput(*ToCVDTO(cv))
 	return &res
 }
+
+func ToUserSettingsDTO(s *model.UserSettings) *dto.UserSettingsDTO {
+	if s == nil {
+		return nil
+	}
+
+	var grade *string
+	if s.Grade() != nil {
+		g := s.Grade().String()
+		grade = &g
+	}
+
+	return &dto.UserSettingsDTO{
+		ID:              s.ID(),
+		UserID:          s.UserID(),
+		Skills:          s.Skills(),
+		Grade:           grade,
+		EmploymentTypes: toEmploymentTypesStrings(s.EmploymentTypes()),
+		Location:        s.Location(),
+		UpdatedAt:       s.UpdatedAt(),
+	}
+}
+
+func ToGetUserSettingsOutput(s *model.UserSettings) *dto.GetUserSettingsOutput {
+	if s == nil {
+		return nil
+	}
+	res := dto.GetUserSettingsOutput(*ToUserSettingsDTO(s))
+	return &res
+}
+
+func ToUpsertUserSettingsOutput(s *model.UserSettings) *dto.UpsertUserSettingsOutput {
+	if s == nil {
+		return nil
+	}
+	res := dto.UpsertUserSettingsOutput(*ToUserSettingsDTO(s))
+	return &res
+}

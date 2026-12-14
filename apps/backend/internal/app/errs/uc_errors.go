@@ -52,4 +52,9 @@ var (
 	ErrGetCVDB    = errors.New("failed to get cv using db")
 	ErrUpsertCVDB = errors.New("failed to upsert cv using db")
 	ErrDeleteCVDB = errors.New("failed to delete cv using db")
+
+	ErrUserSettingsNotFound = errors.New("user settings not found")
+
+	ErrGetUserSettingsDB    = errors.New("failed to get user settings using db")
+	ErrUpsertUserSettingsDB = errors.New("failed to upsert user settings using db")
 )
