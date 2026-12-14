@@ -1,11 +1,17 @@
 package model
 
 import (
-	pkgerrs "ai-job-assistant/backend/pkg/errs"
+	"errors"
 	"time"
+
+	pkgerrs "ai-job-assistant/backend/pkg/errs"
 
 	"github.com/google/uuid"
 )
+
+// ================ Domain Errors ================
+
+var ErrCVDifferentUser = errors.New("cv belongs to another user")
 
 // ================ Interface Language value object ================
 
@@ -52,22 +58,13 @@ func NewUser(
 		return nil, pkgerrs.NewValueInvalidError("telegram_id")
 	}
 
-	if username != nil && len(*username) == 0 {
-		return nil, pkgerrs.NewValueInvalidError("username")
-	}
-	if fName != nil && len(*fName) == 0 {
-		return nil, pkgerrs.NewValueInvalidError("first_name")
-	}
-	if lName != nil && len(*lName) == 0 {
-		return nil, pkgerrs.NewValueInvalidError("last_name")
+	if err := validateUserProfile(username, fName, lName); err != nil {
+		return nil, err
 	}
 
-	var lang InterfaceLang = LanguageDefault
-	if language != nil {
-		lang = InterfaceLang(*language)
-		if !lang.IsValid() {
-			return nil, pkgerrs.NewValueInvalidError("language")
-		}
+	lang, err := parseInterfaceLang(language)
+	if err != nil {
+		return nil, err
 	}
 
 	now := time.Now().UTC()
@@ -116,3 +113,89 @@ func (u *User) Language() InterfaceLang { return u.language }
 func (u *User) CV() *CV                 { return u.cv }
 func (u *User) CreatedAt() time.Time    { return u.createdAt }
 func (u *User) UpdatedAt() time.Time    { return u.updatedAt }
+
+// ================ Business Logic ================
+
+func (u *User) HasCV() bool { return u.cv != nil }
+
+// ================ Mutation ================
+
+func (u *User) UpdateProfile(username, firstName, lastName *string) error {
+	if err := validateUserProfile(username, firstName, lastName); err != nil {
+		return err
+	}
+
+	u.username = username
+	u.firstName = firstName
+	u.lastName = lastName
+	u.updatedAt = time.Now().UTC()
+
+	return nil
+}
+
+func (u *User) SetLanguage(language *string) error {
+	lang, err := parseInterfaceLang(language)
+	if err != nil {
+		return err
+	}
+
+	u.language = lang
+	u.updatedAt = time.Now().UTC()
+
+	return nil
+}
+
+func (u *User) AttachCV(cv *CV) error {
+	if cv == nil {
+		return pkgerrs.NewValueRequiredError("cv")
+	}
+	if cv.UserID() != u.id {
+		return ErrCVDifferentUser
+	}
+
+	u.cv = cv
+	u.updatedAt = time.Now().UTC()
+
+	return nil
+}
+
+func (u *User) UpdateCV(fileID, path string) error {
+	if u.cv == nil {
+		return pkgerrs.NewObjectNotFoundError("cv", u.id.String())
+	}
+
+	if err := u.cv.Update(fileID, path); err != nil {
+		return err
+	}
+
+	u.updatedAt = time.Now().UTC()
+
+	return nil
+}
+
+func validateUserProfile(username, firstName, lastName *string) error {
+	if username != nil && len(*username) == 0 {
+		return pkgerrs.NewValueInvalidError("username")
+	}
+	if firstName != nil && len(*firstName) == 0 {
+		return pkgerrs.NewValueInvalidError("first_name")
+	}
+	if lastName != nil && len(*lastName) == 0 {
+		return pkgerrs.NewValueInvalidError("last_name")
+	}
+
+	return nil
+}
+
+func parseInterfaceLang(language *string) (InterfaceLang, error) {
+	if language == nil {
+		return LanguageDefault, nil
+	}
+
+	lang := InterfaceLang(*language)
+	if !lang.IsValid() {
+		return "", pkgerrs.NewValueInvalidError("language")
+	}
+
+	return lang, nil
+}
