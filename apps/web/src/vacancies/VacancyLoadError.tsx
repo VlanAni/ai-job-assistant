@@ -1,13 +1,15 @@
-import {useRevalidator} from "react-router";
+import {Link, useLocation, useRevalidator} from "react-router";
 
+import {vacanciesPath} from "./vacancy-navigation";
 import "./vacancies.css";
 
-export function VacancyLoadError() {
+export function VacancyLoadError({detail = false}: {detail?: boolean}) {
   const revalidator = useRevalidator();
+  const {search} = useLocation();
 
   return (
     <div className="cabinet-page">
-      <h1>Не удалось загрузить вакансии</h1>
+      <h1>{detail ? "Не удалось загрузить вакансию" : "Не удалось загрузить вакансии"}</h1>
       <div className="vacancy-actions">
         <button
           type="button"
@@ -17,6 +19,9 @@ export function VacancyLoadError() {
         >
           Повторить
         </button>
+        {detail && (
+          <Link to={{pathname: vacanciesPath, search}} className="button button-secondary">К списку</Link>
+        )}
       </div>
     </div>
   );

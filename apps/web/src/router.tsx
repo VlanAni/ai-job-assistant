@@ -89,7 +89,7 @@ export const router = createBrowserRouter([
         element: <VacancyDetailsPage />,
         loader: loadVacancyDetails,
         action: updateVacancyFavorite,
-        errorElement: vacanciesError,
+        errorElement: <VacancyLoadError detail />,
         hydrateFallbackElement: vacanciesLoading,
       },
       {
