@@ -740,5 +740,3 @@ func TestToGetVacancyOutput(t *testing.T) {
 		})
 	}
 }
-
-
