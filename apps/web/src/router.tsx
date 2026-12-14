@@ -3,7 +3,7 @@ import {createBrowserRouter, Link, NavLink, Outlet, replace} from "react-router"
 import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
 import { ProfilePage } from "./profile/ProfilePage";
 import {SignInPage} from "./SignInPage";
-import {loadVacancyDetails, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
+import {loadVacancyDetails, updateVacancyFavorite, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
 import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
 
 const pages = {
@@ -83,6 +83,7 @@ export const router = createBrowserRouter([
         path: "/vacancies/:vacancyId",
         element: <VacancyDetailsPage />,
         loader: loadVacancyDetails,
+        action: updateVacancyFavorite,
         hydrateFallbackElement: vacanciesLoading,
       },
       { path: pages.stats.path, element: <h1>{pages.stats.title}</h1> },

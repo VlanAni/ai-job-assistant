@@ -1,20 +1,27 @@
 import {Link, useLoaderData, useNavigate, type LoaderFunctionArgs} from "react-router";
 
 import {listRecommendations} from "../data/recommendations";
-import {listVacancies} from "../data/vacancies";
+import {getVacancyActivity} from "../data/vacancy-activity";
+import {listVacancies, type Vacancy} from "../data/vacancies";
 import {getRecommendationsPath, getVacancyView, matchThresholds, vacanciesPath} from "./vacancy-navigation";
 import "./vacancies.css";
+
+function toListEntry(vacancy: Vacancy, score?: number) {
+  return {vacancy, score, ...getVacancyActivity(vacancy.id)};
+}
 
 export async function loadVacanciesPage({request}: LoaderFunctionArgs) {
   const view = getVacancyView(request.url);
   if (view.personal) {
     const recommendations = await listRecommendations();
-    const entries = recommendations?.filter(({score}) => score >= view.minimumMatch) ?? [];
+    const entries = recommendations
+      ?.filter(({score}) => score >= view.minimumMatch)
+      .map(({vacancy, score}) => toListEntry(vacancy, score)) ?? [];
     return {view, entries, needsResume: recommendations === null};
   }
 
   const vacancies = await listVacancies();
-  return {view, entries: vacancies.map((vacancy) => ({vacancy, score: undefined})), needsResume: false};
+  return {view, entries: vacancies.map((vacancy) => toListEntry(vacancy)), needsResume: false};
 }
 
 export function VacanciesPage() {
@@ -51,11 +58,17 @@ export function VacanciesPage() {
       )}
       {entries.length > 0 && (
         <ul className="vacancy-list">
-          {entries.map(({vacancy: {id, title, company, location, salary}, score}) => (
+          {entries.map(({vacancy: {id, title, company, location, salary}, score, viewed, favorite}) => (
             <li key={id} className="vacancy-panel vacancy-preview">
               <h2>{title}</h2>
               <p className="vacancy-note">
-                {[company, location.text, score === undefined ? salary : `Совпадение ${score}%`].join(" · ")}
+                {[
+                  company,
+                  location.text,
+                  score === undefined ? salary : `Совпадение ${score}%`,
+                  viewed ? "Просмотрено" : null,
+                  favorite ? "В избранном" : null,
+                ].filter(Boolean).join(" · ")}
               </p>
               <Link to={`${vacanciesPath}/${id}${view.search}`} aria-label={`Открыть вакансию «${title}»`}>
                 Открыть вакансию
