@@ -2,7 +2,9 @@ import {createBrowserRouter, Link, NavLink, Outlet, replace} from "react-router"
 
 import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
 import { ProfilePage } from "./profile/ProfilePage";
+import {getSearchStatistics} from "./data/search-statistics";
 import {SignInPage} from "./SignInPage";
+import {StatisticsPage} from "./StatisticsPage";
 import {loadVacancyDetails, updateVacancyFavorite, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
 import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
 
@@ -86,7 +88,12 @@ export const router = createBrowserRouter([
         action: updateVacancyFavorite,
         hydrateFallbackElement: vacanciesLoading,
       },
-      { path: pages.stats.path, element: <h1>{pages.stats.title}</h1> },
+      {
+        path: pages.stats.path,
+        element: <StatisticsPage />,
+        loader: () => getSearchStatistics(),
+        hydrateFallbackElement: cabinetLoading,
+      },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

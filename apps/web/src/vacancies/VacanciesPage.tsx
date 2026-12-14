@@ -29,22 +29,22 @@ export function VacanciesPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="vacancy-page">
+    <div className="cabinet-page">
       <h1>Вакансии</h1>
       <nav aria-label="Списки вакансий">
         <Link to={vacanciesPath} aria-current={view.personal ? undefined : "page"}>Все вакансии</Link>
         <Link to={getRecommendationsPath()} aria-current={view.personal ? "page" : undefined}>Для вас</Link>
       </nav>
       {needsResume && (
-        <section className="vacancy-panel" aria-labelledby="add-resume-heading">
+        <section className="cabinet-panel" aria-labelledby="add-resume-heading">
           <h2 id="add-resume-heading">Добавьте резюме</h2>
-          <p className="vacancy-note">Тогда мы сможем подобрать вакансии под ваш опыт</p>
+          <p className="cabinet-note">Тогда мы сможем подобрать вакансии под ваш опыт</p>
           <Link to="/profile" className="button button-primary">Загрузить резюме</Link>
         </section>
       )}
       {view.personal && !needsResume && (
         <label className="vacancy-filter">
-          <span className="vacancy-note">Совпадение</span>
+          <span className="cabinet-note">Совпадение</span>
           <select
             className="button button-secondary"
             value={view.minimumMatch}
@@ -59,9 +59,9 @@ export function VacanciesPage() {
       {entries.length > 0 && (
         <ul className="vacancy-list">
           {entries.map(({vacancy: {id, title, company, location, salary}, score, viewed, favorite}) => (
-            <li key={id} className="vacancy-panel vacancy-preview">
+            <li key={id} className="cabinet-panel vacancy-preview">
               <h2>{title}</h2>
-              <p className="vacancy-note">
+              <p className="cabinet-note">
                 {[
                   company,
                   location.text,
@@ -78,16 +78,16 @@ export function VacanciesPage() {
         </ul>
       )}
       {!needsResume && entries.length === 0 && (
-        <section className="vacancy-panel" aria-labelledby="empty-vacancies-heading">
+        <section className="cabinet-panel" aria-labelledby="empty-vacancies-heading">
           <h2 id="empty-vacancies-heading">Вакансий не найдено</h2>
           {view.minimumMatch ? (
             <>
-              <p className="vacancy-note">Попробуйте убрать фильтр по совпадению</p>
+              <p className="cabinet-note">Попробуйте убрать фильтр по совпадению</p>
               <Link to={getRecommendationsPath()} className="button button-primary">Сбросить фильтр</Link>
             </>
           ) : (
             <>
-              <p className="vacancy-note">Попробуйте изменить настройки поиска</p>
+              <p className="cabinet-note">Попробуйте изменить настройки поиска</p>
               <Link to="/profile" className="button button-secondary">В профиль</Link>
             </>
           )}
