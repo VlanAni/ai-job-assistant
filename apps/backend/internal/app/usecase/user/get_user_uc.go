@@ -1,4 +1,4 @@
-package usecase
+package user
 
 import (
 	"context"
@@ -13,34 +13,34 @@ import (
 	"github.com/google/uuid"
 )
 
-type GetVacancyUC struct {
-	vacancy port.VacancyRepository
+type GetUserUC struct {
+	user port.UserRepository
 }
 
-func NewGetVacancyUC(vacancy port.VacancyRepository) *GetVacancyUC {
-	return &GetVacancyUC{vacancy: vacancy}
+func NewGetUserUC(user port.UserRepository) *GetUserUC {
+	return &GetUserUC{user: user}
 }
 
-func (uc *GetVacancyUC) Execute(ctx context.Context, in dto.GetVacancyInput) (*dto.GetVacancyOutput, error) {
+func (uc *GetUserUC) Execute(ctx context.Context, in dto.GetUserInput) (*dto.GetUserOutput, error) {
 	// Premier validation
 	if err := uc.validateInput(&in); err != nil {
 		return nil, err
 	}
 
-	// Get the vacancy
-	vacancy, err := uc.vacancy.Get(ctx, in.ID)
+	// Get the user
+	user, err := uc.user.GetByID(ctx, in.ID)
 	if err != nil {
 		if errors.Is(err, pkgerrs.ErrObjectNotFound) {
-			return nil, ucerrs.ErrVacancyNotFound
+			return nil, ucerrs.ErrUserNotFound
 		}
-		return nil, ucerrs.Wrap(ucerrs.ErrGetVacancyDB, err)
+		return nil, ucerrs.Wrap(ucerrs.ErrGetUserDB, err)
 	}
 
 	// Output
-	return mapper.ToGetVacancyOutput(vacancy), nil
+	return mapper.ToGetUserOutput(user), nil
 }
 
-func (uc *GetVacancyUC) validateInput(in *dto.GetVacancyInput) error {
+func (uc *GetUserUC) validateInput(in *dto.GetUserInput) error {
 	if in.ID == uuid.Nil {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,

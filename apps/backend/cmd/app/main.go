@@ -4,7 +4,7 @@ import (
 	"ai-job-assistant/backend/cmd/app/config"
 	adapterhttp "ai-job-assistant/backend/internal/adapter/in/http"
 	adapterpg "ai-job-assistant/backend/internal/adapter/out/postgres"
-	"ai-job-assistant/backend/internal/app/usecase"
+	vacancyuc "ai-job-assistant/backend/internal/app/usecase/vacancy"
 	pkgpostgres "ai-job-assistant/backend/pkg/postgres"
 	"context"
 	"errors"
@@ -93,9 +93,9 @@ func runServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) err
 	vacancyRepo := adapterpg.NewVacancyRepository(pgClient, txManager, trmpgx.DefaultCtxGetter)
 
 	// UCs
-	createVacancyUC := usecase.NewCreateVacancyUC(vacancyRepo)
-	insertVacanciesUC := usecase.NewInsertVacanciesUC(vacancyRepo)
-	getVacancyUC := usecase.NewGetVacancyUC(vacancyRepo)
+	createVacancyUC := vacancyuc.NewCreateVacancyUC(vacancyRepo)
+	insertVacanciesUC := vacancyuc.NewInsertVacanciesUC(vacancyRepo)
+	getVacancyUC := vacancyuc.NewGetVacancyUC(vacancyRepo)
 
 	// Handlers
 	vacancyHandler := adapterhttp.NewVacancyHandler(

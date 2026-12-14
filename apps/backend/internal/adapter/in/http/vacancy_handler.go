@@ -3,7 +3,7 @@ package http
 import (
 	httpdto "ai-job-assistant/backend/internal/adapter/in/http/dto"
 	"ai-job-assistant/backend/internal/adapter/in/http/mapper"
-	"ai-job-assistant/backend/internal/app/usecase"
+	vacancyuc "ai-job-assistant/backend/internal/app/usecase/vacancy"
 	pkgerrs "ai-job-assistant/backend/pkg/errs"
 	"log/slog"
 	"net/http"
@@ -14,16 +14,16 @@ import (
 
 type VacancyHandler struct {
 	log               *slog.Logger
-	createVacancyUC   *usecase.CreateVacancyUC
-	insertVacanciesUC *usecase.InsertVacanciesUC
-	getVacancyUC      *usecase.GetVacancyUC
+	createVacancyUC   *vacancyuc.CreateVacancyUC
+	insertVacanciesUC *vacancyuc.InsertVacanciesUC
+	getVacancyUC      *vacancyuc.GetVacancyUC
 }
 
 func NewVacancyHandler(
 	log *slog.Logger,
-	createVacancyUC *usecase.CreateVacancyUC,
-	insertVacanciesUC *usecase.InsertVacanciesUC,
-	getVacancyUC *usecase.GetVacancyUC,
+	createVacancyUC *vacancyuc.CreateVacancyUC,
+	insertVacanciesUC *vacancyuc.InsertVacanciesUC,
+	getVacancyUC *vacancyuc.GetVacancyUC,
 ) *VacancyHandler {
 	return &VacancyHandler{
 		log:               log,
