@@ -47,5 +47,5 @@ trap 'exit 143' TERM
 compose up --build --wait --wait-timeout 60 scheduler
 backend_ip="$(python3 "$test_root/verify_compose.py" "$project" "$KIKO_PARSER_BACKEND_NETWORK")"
 compose run --rm --no-deps -T isolation-probe python /fixture/check_isolation.py "$backend_ip"
-printf '%s\n' 'All five scheduler jobs delivered batches and logged the expected counts.'
+printf '%s\n' 'All six scheduler jobs delivered batches and logged the expected counts.'
 printf '%s\n' 'The scheduler network reaches runners and cannot connect to the backend.'

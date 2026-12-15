@@ -94,6 +94,7 @@ _PARSERS: dict[str, tuple[str, dict[str, _Option]]] = {
     ),
     "telegram": ("src", {}),
     "hirify": ("src", {"max_pages": _positive_option}),
+    "web3career": ("src", {"max_pages": _positive_option, "batch_size": _positive_option}),
 }
 PARSER_NAMES = tuple(_PARSERS)
 
@@ -107,7 +108,7 @@ def parser_arguments(
         raise InvalidParams(f"unsupported run mode: {mode}")
     module, supported = _PARSERS[parser]
     arguments = ["-m", module]
-    if parser in ("telegram", "hirify"):
+    if parser in ("telegram", "hirify", "web3career"):
         arguments.extend(("--mode", mode))
         if mode == "dev":
             arguments.append("--run-once")

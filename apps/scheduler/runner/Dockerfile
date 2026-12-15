@@ -13,8 +13,8 @@ WORKDIR /opt/parser
 COPY apps/parsers/${PARSER}/ ./
 RUN case "$PARSER" in \
         vk|habr|yandex) module="${PARSER}_parser" ;; \
-        telegram|hirify) module=src ;; \
-        *) echo "PARSER must be one of vk, habr, yandex, telegram, or hirify" >&2; exit 1 ;; \
+        telegram|hirify|web3career) module=src ;; \
+        *) echo "PARSER must be one of vk, habr, yandex, telegram, hirify, or web3career" >&2; exit 1 ;; \
     esac \
     && if [ -f uv.lock ]; then set -- --locked; else set --; fi \
     && UV_PROJECT_ENVIRONMENT=/opt/parser-venv uv sync "$@" --no-dev --no-install-project --python /usr/local/bin/python \

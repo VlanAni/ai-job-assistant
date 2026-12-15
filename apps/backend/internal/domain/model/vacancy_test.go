@@ -114,6 +114,20 @@ func TestVacancySource_New(t *testing.T) {
 			expectedErr: nil,
 		},
 		{
+			name:        "valid web3career lowercase",
+			raw:         "web3career",
+			wantSource:  SourceWeb3Career,
+			wantErr:     false,
+			expectedErr: nil,
+		},
+		{
+			name:        "valid web3career mixed case",
+			raw:         "Web3Career",
+			wantSource:  SourceWeb3Career,
+			wantErr:     false,
+			expectedErr: nil,
+		},
+		{
 			name:        "valid vk lowercase",
 			raw:         "vk",
 			wantSource:  SourceVK,

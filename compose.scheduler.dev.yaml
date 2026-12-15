@@ -37,6 +37,8 @@ services:
         condition: service_healthy
       runner-hirify:
         condition: service_healthy
+      runner-web3career:
+        condition: service_healthy
 
   runner-vk:
     <<: *runner-defaults
@@ -74,6 +76,15 @@ services:
     volumes:
       - hirify_state:/var/lib/kiko
 
+  runner-web3career:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: web3career
+    volumes:
+      - web3career_state:/var/lib/kiko
+
 networks:
   scheduler_runners:
     driver: bridge
@@ -87,3 +98,4 @@ volumes:
   yandex_state:
   telegram_state:
   hirify_state:
+  web3career_state:

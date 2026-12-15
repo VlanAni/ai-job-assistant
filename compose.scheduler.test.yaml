@@ -33,6 +33,11 @@ services:
     environment:
       KIKO_TEST_PARSER: hirify
 
+  runner-web3career:
+    <<: *fixture-runner
+    environment:
+      KIKO_TEST_PARSER: web3career
+
   mock-backend:
     image: python:3.12-slim
     command: ["python", "/fixture/backend.py"]

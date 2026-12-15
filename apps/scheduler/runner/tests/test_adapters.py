@@ -10,6 +10,7 @@ def test_supported_parsers_and_default_commands():
         "yandex": ("-m", "yandex_parser", "scheduler"),
         "telegram": ("-m", "src", "--mode", "scheduler"),
         "hirify": ("-m", "src", "--mode", "scheduler"),
+        "web3career": ("-m", "src", "--mode", "scheduler"),
     }
     assert set(PARSER_NAMES) == set(expected)
     assert {parser: parser_arguments(parser, {}) for parser in PARSER_NAMES} == expected
@@ -24,6 +25,11 @@ def test_supported_parsers_and_default_commands():
         ("telegram", {}, ("src", "--mode", "dev", "--run-once")),
         (
             "hirify",
+            {"max_pages": 2},
+            ("src", "--mode", "dev", "--run-once", "--max-pages=2"),
+        ),
+        (
+            "web3career",
             {"max_pages": 2},
             ("src", "--mode", "dev", "--run-once", "--max-pages=2"),
         ),
@@ -119,6 +125,7 @@ def test_dev_output_cannot_be_overridden():
             ),
         ),
         ("hirify", {"max_pages": 2}, ("--max-pages=2",)),
+        ("web3career", {"max_pages": 2, "batch_size": 25}, ("--max-pages=2", "--batch-size=25")),
     ],
 )
 def test_scheduler_arguments(parser, params, expected):
@@ -150,6 +157,8 @@ def test_scheduler_arguments(parser, params, expected):
         ("hirify", {"max_pages": True}, "positive integer"),
         ("hirify", {"max_pages": 1.5}, "positive integer"),
         ("hirify", {"max_pages": "1"}, "positive integer"),
+        ("web3career", {"max_pages": 0}, "positive integer"),
+        ("web3career", {"batch_size": 0}, "positive integer"),
     ],
 )
 def test_rejects_invalid_scheduler_arguments(parser, params, expected):

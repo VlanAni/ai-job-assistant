@@ -4,6 +4,7 @@ runners:
   yandex: http://runner-yandex:8000
   telegram: http://runner-telegram:8000
   hirify: http://runner-hirify:8000
+  web3career: http://runner-web3career:8000
 
 interval_minutes:
   vk: 60
@@ -11,6 +12,7 @@ interval_minutes:
   yandex: 60
   telegram: 60
   hirify: 60
+  web3career: 60
 
 jobs:
   vk:
@@ -41,6 +43,11 @@ jobs:
       params: {}
   hirify:
     - id: hirify-first-pages
+      mode: scheduler
+      params:
+        max_pages: 2
+  web3career:
+    - id: web3career-recent-jobs
       mode: scheduler
       params:
         max_pages: 2
