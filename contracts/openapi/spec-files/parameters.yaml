@@ -7,31 +7,31 @@ components:
       name: id
       in: path
       required: true
-      description: Internal numeric ID of the user (users.id).
+      description: Internal user UUID (users.id).
       schema:
-        type: integer
-        format: int64
-        example: 1
+        type: string
+        format: uuid
+        example: "123e4567-e89b-12d3-a456-426614174000"
 
     VacancyId:
       name: id
       in: path
       required: true
-      description: Internal numeric ID of the vacancy (vacancies.id).
+      description: Internal vacancy UUID (vacancies.id).
       schema:
-        type: integer
-        format: int64
-        example: 101
+        type: string
+        format: uuid
+        example: "123e4567-e89b-12d3-a456-426614174001"
 
     RecommendationVacancyId:
       name: vacancy_id
       in: path
       required: true
-      description: Internal numeric ID of the vacancy, scoped under a user's recommendations.
+      description: Vacancy UUID (vacancies.id), scoped under a user's recommendations.
       schema:
-        type: integer
-        format: int64
-        example: 101
+        type: string
+        format: uuid
+        example: "123e4567-e89b-12d3-a456-426614174001"
 
     # ----------------------------------------
     # User lookup (exactly one must be supplied)

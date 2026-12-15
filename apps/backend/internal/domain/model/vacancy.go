@@ -30,6 +30,9 @@ const (
 	SourceOzon     VacancySource = "ozon"
 	SourceMTS      VacancySource = "mts"
 	SourceHirify   VacancySource = "hirify"
+	SourceVK       VacancySource = "vk"
+	SourceYandex   VacancySource = "yandex"
+	SourceHabr     VacancySource = "habr"
 )
 
 func NewVacancySource(raw string) (VacancySource, error) {
@@ -50,7 +53,8 @@ func (s VacancySource) String() string { return string(s) }
 
 func (s VacancySource) IsValid() bool {
 	return s == SourceHH || s == SourceTelegram ||
-		s == SourceOzon || s == SourceMTS || s == SourceHirify
+		s == SourceOzon || s == SourceMTS || s == SourceHirify ||
+		s == SourceVK || s == SourceYandex || s == SourceHabr
 }
 
 // ================ Grade value object ================

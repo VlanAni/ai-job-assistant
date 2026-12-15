@@ -13,8 +13,24 @@ import (
 type Querier interface {
 	CreateManyVacancies(ctx context.Context, db DBTX, arg []CreateManyVacanciesParams) *CreateManyVacanciesBatchResults
 	CreateVacancy(ctx context.Context, db DBTX, arg CreateVacancyParams) error
+	DeleteCVByUserID(ctx context.Context, db DBTX, userID uuid.UUID) error
+	GetCVByUserID(ctx context.Context, db DBTX, userID uuid.UUID) (Cv, error)
+	GetUserByID(ctx context.Context, db DBTX, id uuid.UUID) (GetUserByIDRow, error)
+	GetUserByTelegramID(ctx context.Context, db DBTX, telegramID int64) (GetUserByTelegramIDRow, error)
+	GetUserByUsername(ctx context.Context, db DBTX, lower string) (GetUserByUsernameRow, error)
+	GetUserRecommendation(ctx context.Context, db DBTX, arg GetUserRecommendationParams) (GetUserRecommendationRow, error)
+	GetUserSettingsByUserID(ctx context.Context, db DBTX, userID uuid.UUID) (UserSetting, error)
 	GetVacancy(ctx context.Context, db DBTX, id uuid.UUID) (Vacancy, error)
-	ListVacancies(ctx context.Context, db DBTX) ([]Vacancy, error)
+	ListPendingMatchingTasks(ctx context.Context, db DBTX, limit int32) ([]ListPendingMatchingTasksRow, error)
+	ListUserRecommendations(ctx context.Context, db DBTX, arg ListUserRecommendationsParams) ([]ListUserRecommendationsRow, error)
+	ListVacancies(ctx context.Context, db DBTX, arg ListVacanciesParams) ([]ListVacanciesRow, error)
+	SaveMatchResults(ctx context.Context, db DBTX, arg []SaveMatchResultsParams) *SaveMatchResultsBatchResults
+	UpdateUser(ctx context.Context, db DBTX, arg UpdateUserParams) error
+	UpdateUserVacancyCoverLetter(ctx context.Context, db DBTX, arg UpdateUserVacancyCoverLetterParams) (UserVacancy, error)
+	UpdateUserVacancyFlags(ctx context.Context, db DBTX, arg UpdateUserVacancyFlagsParams) (UserVacancy, error)
+	UpsertCV(ctx context.Context, db DBTX, arg UpsertCVParams) error
+	UpsertUser(ctx context.Context, db DBTX, arg UpsertUserParams) (UpsertUserRow, error)
+	UpsertUserSettings(ctx context.Context, db DBTX, arg UpsertUserSettingsParams) (UserSetting, error)
 }
 
 var _ Querier = (*Queries)(nil)

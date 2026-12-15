@@ -1,15 +1,11 @@
 package mapper
 
 import (
-	"errors"
-	"net/http"
 	"testing"
 	"time"
 
 	httpdto "ai-job-assistant/backend/internal/adapter/in/http/dto"
 	appdto "ai-job-assistant/backend/internal/app/dto"
-	ucerrs "ai-job-assistant/backend/internal/app/errs"
-	pkgerrs "ai-job-assistant/backend/pkg/errs"
 	pkgutils "ai-job-assistant/backend/pkg/utils"
 
 	"github.com/brianvoe/gofakeit/v7"
@@ -556,157 +552,6 @@ func TestMapOutputToGetVacancy(t *testing.T) {
 			assert.Equal(t, tt.input.URL, res.URL)
 			assert.Equal(t, tt.expected.PublishedAt, res.PublishedAt)
 			assert.Equal(t, tt.expected.ParsedAt, res.ParsedAt)
-		})
-	}
-}
-
-func TestHttpError(t *testing.T) {
-	field := gofakeit.ProductName()
-
-	tests := []struct {
-		name        string
-		err         error
-		wantNil     bool
-		wantCode    int
-		wantMessage string
-	}{
-		{
-			name:    "nil error returns nil",
-			err:     nil,
-			wantNil: true,
-		},
-		{
-			name:        "invalid json returns 400",
-			err:         pkgerrs.ErrInvalidJSON,
-			wantNil:     false,
-			wantCode:    http.StatusBadRequest,
-			wantMessage: "invalid json",
-		},
-		{
-			name:        "invalid identifier returns 400",
-			err:         pkgerrs.ErrInvalidIdentifier,
-			wantNil:     false,
-			wantCode:    http.StatusBadRequest,
-			wantMessage: "invalid identifier format",
-		},
-		{
-			name:        "uc invalid input returns 400",
-			err:         ucerrs.ErrInvalidInput,
-			wantNil:     false,
-			wantCode:    http.StatusBadRequest,
-			wantMessage: "invalid input",
-		},
-		{
-			name:        "value required error returns 400",
-			err:         pkgerrs.NewValueRequiredError(field),
-			wantNil:     false,
-			wantCode:    http.StatusBadRequest,
-			wantMessage: "value is required: " + field,
-		},
-		{
-			name:        "value invalid error returns 400",
-			err:         pkgerrs.NewValueInvalidError(field),
-			wantNil:     false,
-			wantCode:    http.StatusBadRequest,
-			wantMessage: "value is invalid: " + field,
-		},
-		{
-			name:        "uc vacancy not found returns 404",
-			err:         ucerrs.ErrVacancyNotFound,
-			wantNil:     false,
-			wantCode:    http.StatusNotFound,
-			wantMessage: "vacancy not found",
-		},
-		{
-			name:        "object not found returns 404",
-			err:         pkgerrs.NewObjectNotFoundError("vacancy", "id-123"),
-			wantNil:     false,
-			wantCode:    http.StatusNotFound,
-			wantMessage: "object not found: id-123",
-		},
-		{
-			name:        "uc vacancy already exists returns 409",
-			err:         ucerrs.ErrVacancyAlreadyExists,
-			wantNil:     false,
-			wantCode:    http.StatusConflict,
-			wantMessage: "vacancy with given external id already exists",
-		},
-		{
-			name:        "object already exists returns 409",
-			err:         pkgerrs.NewObjectAlreadyExistsError("vacancy"),
-			wantNil:     false,
-			wantCode:    http.StatusConflict,
-			wantMessage: "object already exists: vacancy",
-		},
-		{
-			name:        "unauthenticated error returns 401",
-			err:         pkgerrs.NewNotAuthenticatedErrorWithReason(errors.New("bad token")),
-			wantNil:     false,
-			wantCode:    http.StatusUnauthorized,
-			wantMessage: pkgerrs.ErrNotAuthenticated.Error() + " (reason: bad token)",
-		},
-		{
-			name:        "wrapped uc error unwraps and matches code",
-			err:         ucerrs.Wrap(ucerrs.ErrInvalidInput, pkgerrs.NewValueRequiredError("id")),
-			wantNil:     false,
-			wantCode:    http.StatusBadRequest,
-			wantMessage: "invalid input",
-		},
-		{
-			name:        "unknown internal error returns 500",
-			err:         errors.New(gofakeit.ProductDescription()),
-			wantNil:     false,
-			wantCode:    http.StatusInternalServerError,
-			wantMessage: "internal server error",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			out := HttpError(tt.err)
-
-			if tt.wantNil {
-				assert.Nil(t, out)
-				return
-			}
-
-			assert.NotNil(t, out)
-			assert.Equal(t, tt.wantCode, out.Code)
-			assert.Equal(t, tt.wantMessage, out.Message)
-			assert.Equal(t, tt.err, out.Reason)
-		})
-	}
-}
-
-func TestMapErrorToResponse(t *testing.T) {
-	msg1 := gofakeit.ProductName()
-	msg2 := gofakeit.ProductDescription()
-
-	tests := []struct {
-		name     string
-		msg      string
-		expected httpdto.ErrorResponse
-	}{
-		{
-			name: "message 1 mapped properly",
-			msg:  msg1,
-			expected: httpdto.ErrorResponse{
-				Error: msg1,
-			},
-		},
-		{
-			name: "message 2 mapped properly",
-			msg:  msg2,
-			expected: httpdto.ErrorResponse{
-				Error: msg2,
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			res := MapErrorToResponse(tt.msg)
-			assert.Equal(t, tt.expected, res)
 		})
 	}
 }

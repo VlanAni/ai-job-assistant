@@ -5,7 +5,7 @@ CREATE TYPE employment_type AS ENUM ('REMOTE', 'OFFICE', 'HYBRID', 'CONTRACT');
 -- User search settings table
 CREATE TABLE IF NOT EXISTS user_settings (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id BIGINT UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     skills jsonb DEFAULT '[]'::jsonb,
     grade grade,  -- Intern/Junior/Senior and etc
     employment_types employment_type[],  -- Such as remote, contract, etc.

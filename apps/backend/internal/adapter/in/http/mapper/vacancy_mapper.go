@@ -155,3 +155,28 @@ func MapOutputToGetVacancy(out *appdto.GetVacancyOutput) httpdto.GetVacancyRespo
 	vac := appdto.VacancyDTO(*out)
 	return httpdto.GetVacancyResponse(toVacancyResponse(&vac))
 }
+
+func MapRequestToListVacancies(req httpdto.ListVacanciesRequest) appdto.ListVacanciesInput {
+	return appdto.ListVacanciesInput{
+		Source:   req.Source,
+		Company:  req.Company,
+		Location: req.Location,
+		Limit:    req.Limit,
+		Offset:   req.Offset,
+	}
+}
+
+func MapOutputToListVacancies(out *appdto.ListVacanciesOutput) httpdto.ListVacanciesResponse {
+	if out == nil {
+		return httpdto.ListVacanciesResponse{}
+	}
+	items := make([]httpdto.VacancyResponse, len(out.Items))
+	for i := range out.Items {
+		items[i] = toVacancyResponse(&out.Items[i])
+	}
+	return httpdto.ListVacanciesResponse{
+		Items:  items,
+		Limit:  out.Limit,
+		Offset: out.Offset,
+	}
+}

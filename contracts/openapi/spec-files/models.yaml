@@ -137,9 +137,9 @@ components:
         - updated_at
       properties:
         id:
-          type: integer
-          format: int64
-          example: 1
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
         telegram_id:
           type: integer
           format: int64
@@ -218,9 +218,9 @@ components:
           format: int64
           example: 1
         user_id:
-          type: integer
-          format: int64
-          example: 1
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
         skills:
           type: array
           description: Stored as jsonb, defaults to empty array at DB level.
@@ -232,11 +232,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/Grade'
           nullable: true
-        employment_type:
-          type: string
-          allOf:
-            - $ref: '#/components/schemas/EmploymentType'
+        employment_types:
+          type: array
+          description: Matches the `employment_types employment_type[]` DB column.
+          items:
+            $ref: '#/components/schemas/EmploymentType'
           nullable: true
+          example: [REMOTE, HYBRID]
         location:
           type: string
           nullable: true
@@ -255,8 +257,11 @@ components:
           example: ["Go", "Kubernetes", "PostgreSQL"]
         grade:
           $ref: '#/components/schemas/Grade'
-        employment_type:
-          $ref: '#/components/schemas/EmploymentType'
+        employment_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmploymentType'
+          example: [REMOTE, HYBRID]
         location:
           type: string
           example: "Remote"
@@ -279,14 +284,14 @@ components:
         - updated_at
       properties:
         id:
-          type: integer
-          format: int64
-          example: 1
+          type: string
+          format: uuid
+          example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
         user_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
           description: One CV per user (UNIQUE constraint on user_id).
-          example: 1
+          example: "123e4567-e89b-12d3-a456-426614174000"
         cv_file_id:
           type: string
           description: >-
@@ -497,17 +502,17 @@ components:
         - updated_at
       properties:
         id:
-          type: integer
-          format: int64
-          example: 1
+          type: string
+          format: uuid
+          example: "9b2f8c1e-3d4a-4b5c-9e6f-1a2b3c4d5e6f"
         user_id:
-          type: integer
-          format: int64
-          example: 1
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
         vacancy_id:
-          type: integer
-          format: int64
-          example: 101
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174001"
         match_score:
           type: integer
           minimum: 0
@@ -599,11 +604,13 @@ components:
         - vacancy
       properties:
         user_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
         vacancy_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174001"
         user_settings:
           $ref: '#/components/schemas/UserSettings'
         cv_text:
@@ -623,11 +630,13 @@ components:
         - match_score
       properties:
         user_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
         vacancy_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174001"
         match_score:
           type: integer
           minimum: 0

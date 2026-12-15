@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func ToSQLCCreate(vacancy *model.Vacancy) sqlc.CreateVacancyParams {
+func ToSQLCCreateVacancy(vacancy *model.Vacancy) sqlc.CreateVacancyParams {
 	if vacancy == nil {
 		return sqlc.CreateVacancyParams{}
 	}
@@ -49,7 +49,7 @@ func ToSQLCCreate(vacancy *model.Vacancy) sqlc.CreateVacancyParams {
 
 	eTypes := make([]sqlc.EmploymentType, 0, len(vacancy.EmploymentTypes()))
 	for _, rawEType := range vacancy.EmploymentTypes() {
-		eType := sqlc.EmploymentType(rawEType)
+		eType := sqlc.EmploymentType(strings.ToUpper(rawEType.String()))
 		eTypes = append(eTypes, eType)
 	}
 
@@ -81,7 +81,7 @@ func ToSQLCCreate(vacancy *model.Vacancy) sqlc.CreateVacancyParams {
 		SalaryFrom:      salaryFrom,
 		SalaryTo:        salaryTo,
 		Currency:        currency,
-		Grade:           sqlc.Grade(vacancy.Grade()),
+		Grade:           sqlc.Grade(strings.ToUpper(vacancy.Grade().String())),
 		EmploymentTypes: eTypes,
 		LocationText:    loc,
 		Country:         country,
@@ -93,14 +93,14 @@ func ToSQLCCreate(vacancy *model.Vacancy) sqlc.CreateVacancyParams {
 	}
 }
 
-func ToSQLCCreateMany(vacancies []*model.Vacancy) []sqlc.CreateManyVacanciesParams {
+func ToSQLCCreateManyVacancies(vacancies []*model.Vacancy) []sqlc.CreateManyVacanciesParams {
 	if vacancies == nil {
 		return nil
 	}
 
 	result := make([]sqlc.CreateManyVacanciesParams, 0, len(vacancies))
 	for _, v := range vacancies {
-		p := ToSQLCCreate(v)
+		p := ToSQLCCreateVacancy(v)
 		result = append(result, sqlc.CreateManyVacanciesParams{
 			ID:              p.ID,
 			ExternalID:      p.ExternalID,
@@ -192,4 +192,80 @@ func ToDomainVacancies(rawList []sqlc.Vacancy) []*model.Vacancy {
 	}
 
 	return result
+}
+
+func ToDomainVacancyListRows(rawList []sqlc.ListVacanciesRow) []*model.Vacancy {
+	if rawList == nil {
+		return nil
+	}
+
+	result := make([]*model.Vacancy, 0, len(rawList))
+	for _, raw := range rawList {
+		result = append(result, ToDomainVacancy(sqlc.Vacancy{
+			ID:              raw.ID,
+			ExternalID:      raw.ExternalID,
+			Source:          raw.Source,
+			Title:           raw.Title,
+			Company:         raw.Company,
+			SalaryText:      raw.SalaryText,
+			SalaryFrom:      raw.SalaryFrom,
+			SalaryTo:        raw.SalaryTo,
+			Currency:        raw.Currency,
+			Grade:           raw.Grade,
+			EmploymentTypes: raw.EmploymentTypes,
+			LocationText:    raw.LocationText,
+			Country:         raw.Country,
+			City:            raw.City,
+			Description:     raw.Description,
+			Url:             raw.Url,
+			PublishedAt:     raw.PublishedAt,
+			ParsedAt:        raw.ParsedAt,
+		}))
+	}
+
+	return result
+}
+
+func ToSQLCUpsertUser(user *model.User) sqlc.UpsertUserParams {
+	if user == nil {
+		return sqlc.UpsertUserParams{}
+	}
+
+	var username, firstName, lastName pgtype.Text
+
+	if user.Username() != nil {
+		username = pgtype.Text{String: *user.Username(), Valid: true}
+	}
+	if user.FirstName() != nil {
+		firstName = pgtype.Text{String: *user.FirstName(), Valid: true}
+	}
+	if user.LastName() != nil {
+		lastName = pgtype.Text{String: *user.LastName(), Valid: true}
+	}
+
+	return sqlc.UpsertUserParams{
+		ID:         user.ID(),
+		TelegramID: user.TelegramID(),
+		Username:   username,
+		FirstName:  firstName,
+		LastName:   lastName,
+		Language:   sqlc.InterfaceLang(user.Language()),
+		CreatedAt:  pgtype.Timestamptz{Time: user.CreatedAt(), Valid: true},
+		UpdatedAt:  pgtype.Timestamptz{Time: user.UpdatedAt(), Valid: true},
+	}
+}
+
+func ToSQLCUpsertCV(cv *model.CV) sqlc.UpsertCVParams {
+	if cv == nil {
+		return sqlc.UpsertCVParams{}
+	}
+
+	return sqlc.UpsertCVParams{
+		ID:        cv.ID(),
+		UserID:    cv.UserID(),
+		FileID:    cv.FileID(),
+		Path:      cv.Path(),
+		CreatedAt: pgtype.Timestamptz{Time: cv.CreatedAt(), Valid: true},
+		UpdatedAt: pgtype.Timestamptz{Time: cv.UpdatedAt(), Valid: true},
+	}
 }

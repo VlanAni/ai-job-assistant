@@ -1,4 +1,4 @@
-package usecase
+package vacancy
 
 import (
 	"context"
@@ -44,7 +44,7 @@ func (uc *GetVacancyUC) validateInput(in *dto.GetVacancyInput) error {
 	if in.ID == uuid.Nil {
 		return ucerrs.Wrap(
 			ucerrs.ErrInvalidInput,
-			pkgerrs.NewValueRequiredError("id"),
+			pkgerrs.WithLocation(pkgerrs.NewValueRequiredError("id"), pkgerrs.LocationPath),
 		)
 	}
 	return nil

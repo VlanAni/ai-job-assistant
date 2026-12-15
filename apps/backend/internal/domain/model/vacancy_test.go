@@ -114,6 +114,27 @@ func TestVacancySource_New(t *testing.T) {
 			expectedErr: nil,
 		},
 		{
+			name:        "valid vk lowercase",
+			raw:         "vk",
+			wantSource:  SourceVK,
+			wantErr:     false,
+			expectedErr: nil,
+		},
+		{
+			name:        "valid yandex lowercase",
+			raw:         "yandex",
+			wantSource:  SourceYandex,
+			wantErr:     false,
+			expectedErr: nil,
+		},
+		{
+			name:        "valid habr mixed case",
+			raw:         "Habr",
+			wantSource:  SourceHabr,
+			wantErr:     false,
+			expectedErr: nil,
+		},
+		{
 			name:        "empty raw",
 			raw:         "",
 			wantSource:  "",

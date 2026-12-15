@@ -166,3 +166,133 @@ func ToGetVacancyOutput(v *model.Vacancy) *dto.GetVacancyOutput {
 	res := dto.GetVacancyOutput(*ToVacancyDTO(v))
 	return &res
 }
+
+func ToListVacanciesOutput(vacancies []*model.Vacancy, limit, offset int32) *dto.ListVacanciesOutput {
+	items := make([]dto.VacancyDTO, len(vacancies))
+	for i, v := range vacancies {
+		items[i] = *ToVacancyDTO(v)
+	}
+	return &dto.ListVacanciesOutput{
+		Items:  items,
+		Limit:  limit,
+		Offset: offset,
+	}
+}
+
+func ToUserDTO(u *model.User) *dto.UserDTO {
+	if u == nil {
+		return nil
+	}
+	return &dto.UserDTO{
+		ID:         u.ID(),
+		TelegramID: u.TelegramID(),
+		Username:   u.Username(),
+		FirstName:  u.FirstName(),
+		LastName:   u.LastName(),
+		Language:   u.Language().String(),
+		CreatedAt:  u.CreatedAt(),
+		UpdatedAt:  u.UpdatedAt(),
+	}
+}
+
+func ToUpsertUserOutput(u *model.User, created bool) *dto.UpsertUserOutput {
+	if u == nil {
+		return nil
+	}
+	return &dto.UpsertUserOutput{
+		User:    *ToUserDTO(u),
+		Created: created,
+	}
+}
+
+func ToGetUserOutput(u *model.User) *dto.GetUserOutput {
+	if u == nil {
+		return nil
+	}
+	res := dto.GetUserOutput(*ToUserDTO(u))
+	return &res
+}
+
+func ToLookupUserOutput(u *model.User) *dto.LookupUserOutput {
+	if u == nil {
+		return nil
+	}
+	res := dto.LookupUserOutput(*ToUserDTO(u))
+	return &res
+}
+
+func ToPatchUserOutput(u *model.User) *dto.PatchUserOutput {
+	if u == nil {
+		return nil
+	}
+	res := dto.PatchUserOutput(*ToUserDTO(u))
+	return &res
+}
+
+func ToCVDTO(cv *model.CV) *dto.CVDTO {
+	if cv == nil {
+		return nil
+	}
+	return &dto.CVDTO{
+		ID:        cv.ID(),
+		UserID:    cv.UserID(),
+		FileID:    cv.FileID(),
+		Path:      cv.Path(),
+		CreatedAt: cv.CreatedAt(),
+		UpdatedAt: cv.UpdatedAt(),
+	}
+}
+
+func ToGetUserCVOutput(cv *model.CV) *dto.GetUserCVOutput {
+	if cv == nil {
+		return nil
+	}
+	res := dto.GetUserCVOutput(*ToCVDTO(cv))
+	return &res
+}
+
+func ToUpsertUserCVOutput(cv *model.CV) *dto.UpsertUserCVOutput {
+	if cv == nil {
+		return nil
+	}
+	res := dto.UpsertUserCVOutput(*ToCVDTO(cv))
+	return &res
+}
+
+func ToUserSettingsDTO(s *model.UserSettings) *dto.UserSettingsDTO {
+	if s == nil {
+		return nil
+	}
+
+	var grade *string
+	if s.Grade() != nil {
+		g := s.Grade().String()
+		grade = &g
+	}
+
+	return &dto.UserSettingsDTO{
+		ID:              s.ID(),
+		UserID:          s.UserID(),
+		Skills:          s.Skills(),
+		Grade:           grade,
+		EmploymentTypes: toEmploymentTypesStrings(s.EmploymentTypes()),
+		Location:        s.Location(),
+		UpdatedAt:       s.UpdatedAt(),
+	}
+}
+
+func ToGetUserSettingsOutput(s *model.UserSettings) *dto.GetUserSettingsOutput {
+	if s == nil {
+		return nil
+	}
+	res := dto.GetUserSettingsOutput(*ToUserSettingsDTO(s))
+	return &res
+}
+
+func ToUpsertUserSettingsOutput(s *model.UserSettings) *dto.UpsertUserSettingsOutput {
+	if s == nil {
+		return nil
+	}
+	res := dto.UpsertUserSettingsOutput(*ToUserSettingsDTO(s))
+	return &res
+}
