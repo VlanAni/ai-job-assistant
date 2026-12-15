@@ -1,0 +1,93 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #23262c;
+  background: #f6f6f6;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: #254ead;
+}
+
+.app-header {
+  background: #fff;
+  border-bottom: 1px solid #e1e3e7;
+}
+
+.header-content,
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.header-content {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 0.75rem 1rem;
+  column-gap: 1.5rem;
+}
+
+.brand {
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav a {
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+nav a[aria-current="page"] {
+  background: #eaf0ff;
+  color: #254ead;
+}
+
+main {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+}
+
+.vacancy-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vacancy-list li {
+  padding: 0.85rem 1rem;
+  border: 1px solid #e1e3e7;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+
+.vacancy-list h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.vacancy-list p {
+  margin: 0.25rem 0 0;
+  color: #575d66;
+}
