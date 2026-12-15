@@ -3,7 +3,13 @@ import re
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 
-GRADES = {"intern": "INTERN", "junior": "JUNIOR", "middle": "MIDDLE", "senior": "SENIOR", "lead": "LEAD"}
+GRADES = {
+    "intern": "INTERN",
+    "junior": "JUNIOR",
+    "middle": "MIDDLE",
+    "senior": "SENIOR",
+    "lead": "LEAD",
+}
 MODES = {"remote": "REMOTE", "office": "OFFICE", "mixed": "HYBRID"}
 FLIGHT = "self.__next_f.push("
 LEVEL = re.compile(r'"level"\s*:\s*"publications\.pro_level\.(\w+)"')
@@ -34,7 +40,7 @@ class PostingPage(HTMLParser):
             if isinstance(entry, dict) and entry.get("@type") == "JobPosting":
                 self.posting = entry
         elif self.script_type == "" and data.startswith(FLIGHT + "[1,"):
-            chunk, _ = json.JSONDecoder().raw_decode(data[len(FLIGHT):])
+            chunk, _ = json.JSONDecoder().raw_decode(data[len(FLIGHT) :])
             self.flight.append(chunk[1])
 
 
@@ -72,7 +78,9 @@ def vacancy(row, url, html, now):
     levels = set(LEVEL.findall(flight))
     if len(levels) != 1 or not levels <= GRADES.keys():
         raise IncompleteVacancy("missing or ambiguous grade")
-    modes = [MODES[m["slug"]] for m in row["vacancy"]["work_modes"] if m["slug"] in MODES]
+    modes = [
+        MODES[m["slug"]] for m in row["vacancy"]["work_modes"] if m["slug"] in MODES
+    ]
     if not modes:
         raise IncompleteVacancy("missing work mode")
     text = DescriptionText()
@@ -89,10 +97,17 @@ def vacancy(row, url, html, now):
         posted = posted.replace(tzinfo=UTC)
     if posted > now:
         raise IncompleteVacancy("publication date is in the future")
-    payload = dict(external_id=external_id, source="yandex", title=title,
-                   description=description, grade=GRADES[levels.pop()],
-                   employment_types=list(dict.fromkeys(modes)), url=url,
-                   published_at=posted.isoformat(), parsed_at=now.isoformat())
+    payload = dict(
+        external_id=external_id,
+        source="yandex",
+        title=title,
+        description=description,
+        grade=GRADES[levels.pop()],
+        employment_types=list(dict.fromkeys(modes)),
+        url=url,
+        published_at=posted.isoformat(),
+        parsed_at=now.isoformat(),
+    )
     company = (job.get("hiringOrganization") or {}).get("name")
     if company and 2 <= len(company.strip()) <= 100:
         payload["company"] = company.strip()
@@ -103,6 +118,10 @@ def vacancy(row, url, html, now):
         address = place.get("address") or {}
         city, country = address.get("addressLocality"), address.get("addressCountry")
         if isinstance(country, str) and isinstance(city, str) and city and country:
-            payload["location"] = {"text": f"{city}, {country}", "country": country, "city": city}
+            payload["location"] = {
+                "text": f"{city}, {country}",
+                "country": country,
+                "city": city,
+            }
             break
     return payload
