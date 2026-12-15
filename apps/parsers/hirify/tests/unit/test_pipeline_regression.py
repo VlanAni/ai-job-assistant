@@ -68,11 +68,13 @@ async def test_unconfirmed_batch_is_retried_and_duplicate_is_confirmed(
             await pipeline.run(max_pages=1)
 
         assert await store.is_job_seen("101") is False
+        assert (sink.confirmed_inserted, sink.confirmed_ignored) == (0, 0)
         assert route.called
 
         stats = await pipeline.run(max_pages=1)
 
         assert stats["inserted"] == 0
+        assert (sink.confirmed_inserted, sink.confirmed_ignored) == (0, 1)
         assert await store.is_job_seen("101") is True
         assert route.call_count == 2
 
