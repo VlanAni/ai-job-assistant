@@ -10,6 +10,7 @@ CASES = {
     "yandex": (["scheduler", "--fast-track", "--text=fixture query"], 3, 1),
     "telegram": (["--mode", "scheduler"], 4, 1),
     "hirify": (["--mode", "scheduler", "--max-pages=2"], 5, 1),
+    "web3career": (["--mode", "scheduler", "--max-pages=1"], 2, 1),
 }
 
 

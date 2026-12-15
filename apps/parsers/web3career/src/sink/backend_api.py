@@ -31,6 +31,8 @@ class BackendApiSink(BaseSink):
         self.api_key = api_key
         self.max_retries = max_retries
         self.retry_delay = retry_delay
+        self.confirmed_inserted = 0
+        self.confirmed_ignored = 0
         self._client = httpx.AsyncClient(timeout=timeout)
 
     async def send_batch(
@@ -51,7 +53,10 @@ class BackendApiSink(BaseSink):
             try:
                 resp = await self._client.post(self.endpoint, json=data, headers=headers)
                 if resp.status_code == 200:
-                    return BatchCreateVacanciesResponse.model_validate(resp.json())
+                    result = BatchCreateVacanciesResponse.model_validate(resp.json())
+                    self.confirmed_inserted += result.inserted
+                    self.confirmed_ignored += result.ignored
+                    return result
                 if resp.status_code in (401, 403):
                     logger.error(
                         "Authentication error sending vacancies to backend: HTTP %d",

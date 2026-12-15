@@ -8,12 +8,24 @@ ETL parser for scraping job vacancies from Web3.career (`https://web3.career`) u
 - **Contract-first**: Full compliance with OpenAPI `POST /api/v1/vacancies/batch` and `X-Parser-Api-Key`.
 - **Watermarking**: SQLite checkpoint tracking (`seen_vacancies`) ensuring idempotent extraction.
 - **Freshness & Age Cut-off**: Rejects vacancies older than 7 days, early-stops pagination when stale.
+- **Run Modes**: `dev` for local development (loop or one-off preview) and `scheduler` for single-pass external scheduler invocation.
+
+## Run Modes
+
+The parser supports two modes selected with `--mode`:
+
+- `dev` (default): loops with `POLL_INTERVAL_SECONDS` between extraction passes.
+  - `--run-once --output FILE` writes a single pass as UTF-8 JSON Lines without touching the backend or the SQLite checkpoint (in-memory state), for inspecting parsed vacancies.
+- `scheduler`: performs a single extraction pass and exits. Intended for the Kiko scheduler; when `KIKO_RUN_RESULT_FILE` is set, the confirmed `{"inserted": N, "ignored": M}` counts are written there.
+
+Both modes accept `--max-pages` to override `WEB3CAREER_MAX_PAGES`.
 
 ## Local Setup
 ```bash
 pip install -e ".[dev]"
 cp .env.example .env
-python -m src --run-once
+python -m src --mode dev --run-once --output preview.jsonl
+python -m src --mode scheduler
 ```
 
 ## Running Tests & Quality Checks

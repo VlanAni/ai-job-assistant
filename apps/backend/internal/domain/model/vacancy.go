@@ -25,11 +25,12 @@ var (
 type VacancySource string
 
 const (
-	SourceHH       VacancySource = "hh"
-	SourceTelegram VacancySource = "telegram"
-	SourceOzon     VacancySource = "ozon"
-	SourceMTS      VacancySource = "mts"
-	SourceHirify   VacancySource = "hirify"
+	SourceHH         VacancySource = "hh"
+	SourceTelegram   VacancySource = "telegram"
+	SourceOzon       VacancySource = "ozon"
+	SourceMTS        VacancySource = "mts"
+	SourceHirify     VacancySource = "hirify"
+	SourceWeb3Career VacancySource = "web3career"
 )
 
 func NewVacancySource(raw string) (VacancySource, error) {
@@ -50,7 +51,8 @@ func (s VacancySource) String() string { return string(s) }
 
 func (s VacancySource) IsValid() bool {
 	return s == SourceHH || s == SourceTelegram ||
-		s == SourceOzon || s == SourceMTS || s == SourceHirify
+		s == SourceOzon || s == SourceMTS || s == SourceHirify ||
+		s == SourceWeb3Career
 }
 
 // ================ Grade value object ================

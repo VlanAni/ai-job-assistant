@@ -119,6 +119,19 @@ services:
     volumes:
       - hirify_state:/var/lib/kiko
 
+  runner-web3career:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: web3career
+    environment:
+      <<: *parser-environment
+      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
+    volumes:
+      - web3career_state:/var/lib/kiko
+
 networks:
   scheduler_runners:
     driver: bridge
@@ -133,3 +146,4 @@ volumes:
   yandex_state:
   telegram_state:
   hirify_state:
+  web3career_state:
