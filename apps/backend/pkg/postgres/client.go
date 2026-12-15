@@ -97,7 +97,7 @@ func (c *Client) Close() {
 }
 
 func registerCustomTypes(ctx context.Context, conn *pgx.Conn) error {
-	if _, err := conn.LoadTypes(ctx, []string{"employment_type"}); err != nil {
+	if _, err := conn.LoadTypes(ctx, []string{"employment_type", "_employment_type"}); err != nil {
 		return fmt.Errorf("failed to load custom types: %w", err)
 	}
 	return nil
