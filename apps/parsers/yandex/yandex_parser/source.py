@@ -17,8 +17,17 @@ FIELDS = {
 }
 LABELS = {
     "work_modes": {"remote": "Удалённый", "office": "Офис", "mixed": "Гибридный"},
-    "pro_levels": {"intern": "Стажёр", "junior": "Junior", "middle": "Middle", "senior": "Senior"},
-    "employment_types": {"intern": "Стажировка", "remote": "Удалённый", "office": "Офис"},
+    "pro_levels": {
+        "intern": "Стажёр",
+        "junior": "Junior",
+        "middle": "Middle",
+        "senior": "Senior",
+    },
+    "employment_types": {
+        "intern": "Стажировка",
+        "remote": "Удалённый",
+        "office": "Офис",
+    },
 }
 
 
@@ -33,10 +42,15 @@ def filter_params(catalog, selected):
             continue
         options = catalog[field]
         for value in values:
-            matches = {code for code, label in options.items()
-                       if normalized(value) in (normalized(label), normalized(code))}
+            matches = {
+                code
+                for code, label in options.items()
+                if normalized(value) in (normalized(label), normalized(code))
+            }
             if len(matches) != 1:
-                raise ValueError(f"Unknown or ambiguous {field} filter {value!r}. See dev --list-filters")
+                raise ValueError(
+                    f"Unknown or ambiguous {field} filter {value!r}. See dev --list-filters"
+                )
             pair = (field, matches.pop())
             if pair not in params:
                 params.append(pair)
@@ -57,20 +71,25 @@ class Source:
                 if attempt == 2:
                     raise
             else:
-                if response.status_code not in {429, 500, 502, 503, 504} or attempt == 2:
+                if (
+                    response.status_code not in {429, 500, 502, 503, 504}
+                    or attempt == 2
+                ):
                     response.raise_for_status()
                     return response
                 retry_after = response.headers.get("Retry-After", "")
                 if retry_after.isdigit():
                     self.pause(int(retry_after))
                     continue
-            self.pause(2 ** attempt)
+            self.pause(2**attempt)
 
     def catalog(self):
         structure = self.get(LISTING + "/_filter_form").json()["structure"]
         return {
             field: {
-                str(item["value"]): LABELS.get(field, {}).get(str(item["value"]), item["label"])
+                str(item["value"]): LABELS.get(field, {}).get(
+                    str(item["value"]), item["label"]
+                )
                 for item in structure[field]["choices"]
             }
             for field in FIELDS.values()
@@ -86,7 +105,7 @@ class Source:
                 raise ValueError("Invalid publications results")
             yield from data["results"]
             page += 1
-            if data["next"] is None or page == max_pages:
+            if page == max_pages or data.get("next") is None:
                 return
             cursor = parse_qs(urlsplit(data["next"]).query).get("cursor")
             if not cursor or len(cursor) != 1 or cursor[0] in cursors:

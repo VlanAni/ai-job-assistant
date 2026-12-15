@@ -3,7 +3,7 @@ package http
 import (
 	httpdto "ai-job-assistant/backend/internal/adapter/in/http/dto"
 	"ai-job-assistant/backend/internal/adapter/in/http/mapper"
-	"ai-job-assistant/backend/internal/app/usecase"
+	vacancyuc "ai-job-assistant/backend/internal/app/usecase/vacancy"
 	pkgerrs "ai-job-assistant/backend/pkg/errs"
 	"log/slog"
 	"net/http"
@@ -14,22 +14,25 @@ import (
 
 type VacancyHandler struct {
 	log               *slog.Logger
-	createVacancyUC   *usecase.CreateVacancyUC
-	insertVacanciesUC *usecase.InsertVacanciesUC
-	getVacancyUC      *usecase.GetVacancyUC
+	createVacancyUC   *vacancyuc.CreateVacancyUC
+	insertVacanciesUC *vacancyuc.InsertVacanciesUC
+	getVacancyUC      *vacancyuc.GetVacancyUC
+	listVacanciesUC   *vacancyuc.ListVacanciesUC
 }
 
 func NewVacancyHandler(
 	log *slog.Logger,
-	createVacancyUC *usecase.CreateVacancyUC,
-	insertVacanciesUC *usecase.InsertVacanciesUC,
-	getVacancyUC *usecase.GetVacancyUC,
+	createVacancyUC *vacancyuc.CreateVacancyUC,
+	insertVacanciesUC *vacancyuc.InsertVacanciesUC,
+	getVacancyUC *vacancyuc.GetVacancyUC,
+	listVacanciesUC *vacancyuc.ListVacanciesUC,
 ) *VacancyHandler {
 	return &VacancyHandler{
 		log:               log,
 		createVacancyUC:   createVacancyUC,
 		insertVacanciesUC: insertVacanciesUC,
 		getVacancyUC:      getVacancyUC,
+		listVacanciesUC:   listVacanciesUC,
 	}
 }
 
@@ -37,7 +40,7 @@ func (h *VacancyHandler) Create(c echo.Context) error {
 	var req httpdto.CreateVacancyRequest
 
 	if err := c.Bind(&req); err != nil {
-		return h.returnErr(c, "binding failed", pkgerrs.ErrInvalidJSON)
+		return h.returnErr(c, "binding failed", err)
 	}
 
 	out, err := h.createVacancyUC.Execute(
@@ -65,7 +68,7 @@ func (h *VacancyHandler) Insert(c echo.Context) error {
 	var req httpdto.InsertVacanciesRequest
 
 	if err := c.Bind(&req); err != nil {
-		return h.returnErr(c, "binding failed", pkgerrs.ErrInvalidJSON)
+		return h.returnErr(c, "binding failed", err)
 	}
 
 	out, err := h.insertVacanciesUC.Execute(
@@ -109,18 +112,24 @@ func (h *VacancyHandler) Get(c echo.Context) error {
 	return c.JSON(http.StatusOK, mapper.MapOutputToGetVacancy(out))
 }
 
-func (h *VacancyHandler) returnErr(c echo.Context, msg string, err error) error {
-	if err == nil {
-		return c.NoContent(http.StatusBadRequest)
+func (h *VacancyHandler) List(c echo.Context) error {
+	var req httpdto.ListVacanciesRequest
+
+	if err := c.Bind(&req); err != nil {
+		return h.returnErr(c, "binding failed", err)
 	}
 
-	outErr := mapper.HttpError(err)
-
-	h.log.ErrorContext(c.Request().Context(), msg,
-		slog.Int("code", outErr.Code),
-		slog.String("public_msg", outErr.Message),
-		slog.Any("cause", outErr.Reason),
+	out, err := h.listVacanciesUC.Execute(
+		c.Request().Context(),
+		mapper.MapRequestToListVacancies(req),
 	)
+	if err != nil {
+		return h.returnErr(c, "failed to list vacancies", err)
+	}
 
-	return c.JSON(outErr.Code, mapper.MapErrorToResponse(outErr.Message))
+	return c.JSON(http.StatusOK, mapper.MapOutputToListVacancies(out))
+}
+
+func (h *VacancyHandler) returnErr(c echo.Context, msg string, err error) error {
+	return returnErr(c, h.log, msg, err)
 }

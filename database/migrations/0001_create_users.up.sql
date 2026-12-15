@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT, -- TG USERNAME
     first_name TEXT, -- TG FSTNAME
     last_name TEXT,
-    language interface_lang DEFAULT 'EN', -- INTERFACE LANGUAGE
+    language interface_lang NOT NULL DEFAULT 'EN', -- INTERFACE LANGUAGE
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
 );

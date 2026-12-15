@@ -39,4 +39,22 @@ var (
 	ErrGenerateAPIKey              = errors.New("failed to generate api key")
 
 	ErrVacancyAlreadyExists = errors.New("vacancy with given external id already exists")
+
+	ErrUserNotFound          = errors.New("user not found")
+	ErrUsernameAlreadyExists = errors.New("user with given username already exists")
+
+	ErrGetUserDB    = errors.New("failed to get user using db")
+	ErrUpdateUserDB = errors.New("failed to update user using db")
+	ErrUpsertUserDB = errors.New("failed to upsert user using db")
+
+	ErrCVNotFound = errors.New("cv not found")
+
+	ErrGetCVDB    = errors.New("failed to get cv using db")
+	ErrUpsertCVDB = errors.New("failed to upsert cv using db")
+	ErrDeleteCVDB = errors.New("failed to delete cv using db")
+
+	ErrUserSettingsNotFound = errors.New("user settings not found")
+
+	ErrGetUserSettingsDB    = errors.New("failed to get user settings using db")
+	ErrUpsertUserSettingsDB = errors.New("failed to upsert user settings using db")
 )

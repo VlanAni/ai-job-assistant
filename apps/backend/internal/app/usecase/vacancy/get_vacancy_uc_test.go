@@ -1,4 +1,4 @@
-package usecase
+package vacancy
 
 import (
 	"context"
@@ -144,11 +144,11 @@ func TestGetVacancyUC_Execute(t *testing.T) {
 			expectedErr: nil,
 		},
 		{
-			name:      "empty id returns ErrInvalidInput without calling repo",
-			input:     dto.GetVacancyInput{ID: uuid.Nil},
-			mockSetup: func(m *mocks.MockVacancyRepository) {},
-			want:      nil,
-			wantErr:   true,
+			name:        "empty id returns ErrInvalidInput without calling repo",
+			input:       dto.GetVacancyInput{ID: uuid.Nil},
+			mockSetup:   func(m *mocks.MockVacancyRepository) {},
+			want:        nil,
+			wantErr:     true,
 			expectedErr: ucerrs.ErrInvalidInput,
 		},
 		{

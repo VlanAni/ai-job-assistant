@@ -160,14 +160,14 @@ type User struct {
 	Username   pgtype.Text
 	FirstName  pgtype.Text
 	LastName   pgtype.Text
-	Language   NullInterfaceLang
+	Language   InterfaceLang
 	CreatedAt  pgtype.Timestamptz
 	UpdatedAt  pgtype.Timestamptz
 }
 
 type UserSetting struct {
 	ID              int64
-	UserID          int64
+	UserID          uuid.UUID
 	Skills          []byte
 	Grade           NullGrade
 	EmploymentTypes []EmploymentType

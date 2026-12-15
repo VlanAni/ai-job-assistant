@@ -1,0 +1,187 @@
+name: kiko-integration
+
+x-runner-defaults: &runner-defaults
+  networks: [scheduler_runners, parser_backend]
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=2).close()
+    interval: 5s
+    timeout: 3s
+    retries: 10
+    start_period: 5s
+
+x-runner-build: &runner-build
+  context: .
+  dockerfile: ./apps/scheduler/runner/Dockerfile
+
+x-parser-env: &parser-env
+  BACKEND_URL: http://backend:${HTTP_PORT:-8080}/api/v1
+  PARSER_API_KEY: ${PARSER_API_KEY:?set PARSER_API_KEY}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-kiko_test}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-kiko_test}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./database/migrations/0001_create_users.up.sql:/docker-entrypoint-initdb.d/0001_create_users.sql:ro
+      - ./database/migrations/0002_create_cvs.up.sql:/docker-entrypoint-initdb.d/0002_create_cvs.sql:ro
+      - ./database/migrations/0003_create_user_settings.up.sql:/docker-entrypoint-initdb.d/0003_create_user_settings.sql:ro
+      - ./database/migrations/0004_create_vacancies.up.sql:/docker-entrypoint-initdb.d/0004_create_vacancies.sql:ro
+      - ./database/migrations/0005_create_user_vacancies.up.sql:/docker-entrypoint-initdb.d/0005_create_user_vacancies.sql:ro
+      - ./database/migrations/0006_unique_users_username.up.sql:/docker-entrypoint-initdb.d/0006_unique_users_username.sql:ro
+    networks: [backend_db]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_PASSWORD" psql -X -w -h 127.0.0.1
+          -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc
+          "SELECT to_regclass('public.idx_users_username_unique') IS NOT NULL"
+          | grep -qx t
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-kiko_test}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-kiko_test}
+      DB_SSL_MODE: disable
+      HTTP_PORT: ${HTTP_PORT:-8080}
+    networks: [parser_backend, backend_db]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$$HTTP_PORT/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  scheduler:
+    build:
+      context: ./apps/scheduler/core
+    environment:
+      SCHEDULER_CONFIGURATION_PATH: /etc/kiko/scheduler.yaml
+    volumes:
+      - type: bind
+        source: ${KIKO_SCHEDULER_CONFIG:-./apps/scheduler/config/scheduler.yaml}
+        target: /etc/kiko/scheduler.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [scheduler_runners]
+    depends_on:
+      backend:
+        condition: service_healthy
+      runner-vk:
+        condition: service_healthy
+      runner-habr:
+        condition: service_healthy
+      runner-yandex:
+        condition: service_healthy
+      runner-telegram:
+        condition: service_healthy
+      runner-hirify:
+        condition: service_healthy
+
+  runner-vk:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: vk
+    environment:
+      <<: *parser-env
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - vk_state:/var/lib/kiko
+
+  runner-habr:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: habr
+    environment:
+      <<: *parser-env
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - habr_state:/var/lib/kiko
+
+  runner-yandex:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: yandex
+    environment:
+      <<: *parser-env
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - yandex_state:/var/lib/kiko
+
+  runner-telegram:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: telegram
+    environment:
+      <<: *parser-env
+      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
+      TG_SESSION_PATH: /var/lib/kiko/telegram.session
+      TG_API_ID:
+      TG_API_HASH:
+      TG_PHONE:
+      LLM_API_KEY: ${LLM_API_KEY:-${OPENROUTER_API_KEY:-}}
+      LLM_BASE_URL:
+      LLM_MODEL:
+      LLM_TIMEOUT:
+    volumes:
+      - telegram_state:/var/lib/kiko
+
+  runner-hirify:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: hirify
+    environment:
+      <<: *parser-env
+      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
+    volumes:
+      - hirify_state:/var/lib/kiko
+
+networks:
+  scheduler_runners:
+    driver: bridge
+    internal: true
+  parser_backend:
+    driver: bridge
+  backend_db:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  vk_state:
+  habr_state:
+  yandex_state:
+  telegram_state:
+  hirify_state:

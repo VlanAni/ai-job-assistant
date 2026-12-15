@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -76,6 +77,7 @@ func NewClient(ctx context.Context, cfg *Config) (*Client, error) {
 	poolConfig.MinConns = int32(cfg.MinConn)
 	poolConfig.MaxConnLifetime = cfg.MaxConnLifeTime
 	poolConfig.MaxConnIdleTime = cfg.MaxConnIdleTime
+	poolConfig.AfterConnect = registerCustomTypes
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
@@ -92,4 +94,11 @@ func NewClient(ctx context.Context, cfg *Config) (*Client, error) {
 
 func (c *Client) Close() {
 	c.Pool.Close()
+}
+
+func registerCustomTypes(ctx context.Context, conn *pgx.Conn) error {
+	if _, err := conn.LoadTypes(ctx, []string{"employment_type", "_employment_type"}); err != nil {
+		return fmt.Errorf("failed to load custom types: %w", err)
+	}
+	return nil
 }

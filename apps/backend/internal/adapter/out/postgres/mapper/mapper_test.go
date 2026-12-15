@@ -123,10 +123,10 @@ func TestToSQLCCreate(t *testing.T) {
 				SalaryFrom: pgtype.Int4{Int32: int32(fullSalaryFrom), Valid: true},
 				SalaryTo:   pgtype.Int4{Int32: int32(fullSalaryTo), Valid: true},
 				Currency:   pgtype.Text{String: fullSalaryCur, Valid: true},
-				Grade:      sqlc.Grade(model.GradeJunior),
+				Grade:      sqlc.GradeJUNIOR,
 				EmploymentTypes: []sqlc.EmploymentType{
-					sqlc.EmploymentType(model.EmploymentRemote),
-					sqlc.EmploymentType(model.EmploymentOffice),
+					sqlc.EmploymentTypeREMOTE,
+					sqlc.EmploymentTypeOFFICE,
 				},
 				LocationText: pgtype.Text{String: fullLocText, Valid: true},
 				Country:      pgtype.Text{String: fullCountry, Valid: true},
@@ -150,7 +150,7 @@ func TestToSQLCCreate(t *testing.T) {
 				SalaryFrom:      pgtype.Int4{},
 				SalaryTo:        pgtype.Int4{},
 				Currency:        pgtype.Text{},
-				Grade:           sqlc.Grade(model.GradeSenior),
+				Grade:           sqlc.GradeSENIOR,
 				EmploymentTypes: []sqlc.EmploymentType{},
 				LocationText:    pgtype.Text{},
 				Country:         pgtype.Text{},
@@ -174,8 +174,8 @@ func TestToSQLCCreate(t *testing.T) {
 				SalaryFrom:      pgtype.Int4{},
 				SalaryTo:        pgtype.Int4{},
 				Currency:        pgtype.Text{},
-				Grade:           sqlc.Grade(partialVacancy.Grade()),
-				EmploymentTypes: []sqlc.EmploymentType{sqlc.EmploymentType(model.EmploymentHybrid)},
+				Grade:           sqlc.GradeMIDDLE,
+				EmploymentTypes: []sqlc.EmploymentType{sqlc.EmploymentTypeHYBRID},
 				LocationText:    pgtype.Text{},
 				Country:         pgtype.Text{},
 				City:            pgtype.Text{String: partialCity, Valid: true},
@@ -189,7 +189,7 @@ func TestToSQLCCreate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ToSQLCCreate(tt.vacancy)
+			got := ToSQLCCreateVacancy(tt.vacancy)
 			assert.Equal(t, tt.want, got)
 		})
 	}
@@ -229,8 +229,8 @@ func TestToSQLCCreateMany(t *testing.T) {
 		SalaryFrom:      pgtype.Int4{},
 		SalaryTo:        pgtype.Int4{},
 		Currency:        pgtype.Text{},
-		Grade:           sqlc.Grade(model.GradeLead),
-		EmploymentTypes: []sqlc.EmploymentType{sqlc.EmploymentType(model.EmploymentContract)},
+		Grade:           sqlc.GradeLEAD,
+		EmploymentTypes: []sqlc.EmploymentType{sqlc.EmploymentTypeCONTRACT},
 		LocationText:    pgtype.Text{},
 		Country:         pgtype.Text{},
 		City:            pgtype.Text{},
@@ -267,7 +267,7 @@ func TestToSQLCCreateMany(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ToSQLCCreateMany(tt.vacancies)
+			got := ToSQLCCreateManyVacancies(tt.vacancies)
 			assert.Equal(t, tt.want, got)
 		})
 	}

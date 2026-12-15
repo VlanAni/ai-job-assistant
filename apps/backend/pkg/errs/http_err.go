@@ -9,21 +9,28 @@ import (
 var (
 	ErrInvalidJSON       = errors.New("invalid json")
 	ErrInvalidIdentifier = errors.New("invalid identifier format")
+	ErrTokenExpired      = errors.New("token expired")
+	ErrPermissionDenied  = errors.New("permission denied")
 )
 
 type OutErr struct {
-	Code    int
-	Message string
-	Reason  error
-	Level   slog.Level
+	Status     int
+	Code       string
+	Message    string
+	Details    []FieldError
+	RetryAfter int
+	Reason     error
+	Level      slog.Level
 }
 
-func NewOutError(code int, msg string, reason error) *OutErr {
+func NewOutError(status int, code, msg string, details []FieldError, reason error) *OutErr {
 	return &OutErr{
+		Status:  status,
 		Code:    code,
 		Message: msg,
+		Details: details,
 		Reason:  reason,
-		Level:   levelForCode(code),
+		Level:   levelForCode(status),
 	}
 }
 
