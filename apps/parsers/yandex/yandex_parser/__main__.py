@@ -61,7 +61,15 @@ def run_once(args):
             with httpx.Client(base_url=os.environ["BACKEND_URL"].rstrip("/") + "/", timeout=30,
                               headers={"X-Parser-Api-Key": os.environ["PARSER_API_KEY"]}) as backend:
                 with Delivery.open(backend, path) as delivery:
-                    collect(args, source, delivery=delivery)
+                    result_file = os.getenv("KIKO_RUN_RESULT_FILE") if args.mode in ("scheduler", "sheduler") else None
+                    try:
+                        collect(args, source, delivery=delivery)
+                    finally:
+                        if result_file:
+                            Path(result_file).write_text(
+                                json.dumps({"inserted": delivery.inserted, "ignored": delivery.ignored}),
+                                encoding="utf-8",
+                            )
         elif args.output == "-":
             preview(args, source, sys.stdout)
         else:

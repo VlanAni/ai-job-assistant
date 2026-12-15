@@ -1,0 +1,65 @@
+x-fixture-runner: &fixture-runner
+  restart: "no"
+  volumes:
+    - ./apps/scheduler/tests/fixtures/parser:/opt/parser:ro
+  healthcheck:
+    interval: 1s
+    timeout: 3s
+    retries: 30
+
+services:
+  scheduler:
+    restart: "no"
+    depends_on:
+      mock-backend:
+        condition: service_healthy
+
+  runner-vk: *fixture-runner
+  runner-habr: *fixture-runner
+  runner-yandex: *fixture-runner
+  runner-telegram:
+    <<: *fixture-runner
+    environment:
+      KIKO_TEST_PARSER: telegram
+      TG_API_ID: "1"
+      TG_API_HASH: fixture
+      TG_PHONE: ""
+      LLM_API_KEY: fixture
+      LLM_BASE_URL: http://backend:8080
+      LLM_MODEL: fixture
+      LLM_TIMEOUT: "1"
+  runner-hirify:
+    <<: *fixture-runner
+    environment:
+      KIKO_TEST_PARSER: hirify
+
+  mock-backend:
+    image: python:3.12-slim
+    command: ["python", "/fixture/backend.py"]
+    environment:
+      PARSER_API_KEY: ${PARSER_API_KEY:?set PARSER_API_KEY}
+    volumes:
+      - ./apps/scheduler/tests/fixtures:/fixture:ro
+    networks:
+      parser_backend:
+        aliases: [backend]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from http.client import HTTPConnection; conn = HTTPConnection('127.0.0.1', 8080, timeout=2); conn.request('GET', '/healthz'); raise SystemExit(conn.getresponse().status != 200)"
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  isolation-probe:
+    image: python:3.12-slim
+    profiles: [probe]
+    volumes:
+      - ./apps/scheduler/tests/fixtures:/fixture:ro
+    networks: [scheduler_runners]
+
+networks:
+  parser_backend:
+    external: false

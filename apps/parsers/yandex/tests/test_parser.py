@@ -90,6 +90,8 @@ def service(monkeypatch, tmp_path):
 
 def test_dev_filters_file_and_schema(service, monkeypatch, tmp_path, capsys):
     monkeypatch.delenv("PARSER_API_KEY")
+    result_file = tmp_path / "result.json"
+    monkeypatch.setenv("KIKO_RUN_RESULT_FILE", str(result_file))
     output = tmp_path / "preview.jsonl"
     assert cli.main(["dev", "--city", "москва", "--skill", "Python", "--skill", "34",
                      "--text", "C++", "--fast-track", "--output", str(output)]) == 0
@@ -103,6 +105,7 @@ def test_dev_filters_file_and_schema(service, monkeypatch, tmp_path, capsys):
     out, err = capsys.readouterr()
     assert out == "" and '"previewed": 1' in err
     assert not service.posts and not (tmp_path / "state.db").exists()
+    assert not result_file.exists()
     assert cli.main(["dev", "--city", "unknown", "--output", str(output)]) == 1
     assert json.loads(output.read_text()) == entry
     assert cli.main(["dev", "--list-filters"]) == 0
@@ -110,13 +113,19 @@ def test_dev_filters_file_and_schema(service, monkeypatch, tmp_path, capsys):
 
 
 def test_repeated_pass_and_renamed_slug(service, monkeypatch, tmp_path, capsys):
+    result_file = tmp_path / "result.json"
+    monkeypatch.setenv("KIKO_RUN_RESULT_FILE", str(result_file))
     service.rows = [ROW, ROW]
     service.ack = (200, {"inserted": 0, "ignored": 1})
     assert cli.main(["scheduler"]) == 0
+    assert json.loads(result_file.read_text(encoding="utf-8")) == {"inserted": 0, "ignored": 1}
     assert capsys.readouterr().out == ""
     service.rows = [dict(ROW, publication_slug_url="new-title-15322")]
     assert cli.main(["scheduler"]) == 0
+    assert json.loads(result_file.read_text(encoding="utf-8")) == {"inserted": 0, "ignored": 0}
+    result_file.unlink()
     assert cli.main(["sheduler"]) == 0
+    assert json.loads(result_file.read_text(encoding="utf-8")) == {"inserted": 0, "ignored": 0}
     assert len(service.posts) == 1
     assert [r.url.path for r in service.source_requests] == [LISTING, "/jobs/vacancies/backend-engineer-15322", LISTING, LISTING]
     with sqlite3.connect(tmp_path / "state.db") as db:
@@ -197,9 +206,12 @@ def test_undated_native_card_and_unexpected_html():
         vacancy(ROW, ORIGIN, "<h1>Service unavailable</h1>", datetime.now(UTC))
 
 
-def test_confirmed_first_batch_survives_later_failure(service):
+def test_confirmed_first_batch_survives_later_failure(service, monkeypatch, tmp_path):
+    result_file = tmp_path / "result.json"
+    monkeypatch.setenv("KIKO_RUN_RESULT_FILE", str(result_file))
     service.rows = [ROW, dict(ROW, id=15323, publication_slug_url="second-15323")]
     assert cli.main(["scheduler", "--batch-size", "1"]) == 1
+    assert json.loads(result_file.read_text(encoding="utf-8")) == {"inserted": 1, "ignored": 0}
     assert len(service.posts) == 1
     today = datetime.now(UTC).date().isoformat()
     service.details["/jobs/vacancies/second-15323"] = DETAIL.replace("15322", "15323").replace("2025-03-01", today)

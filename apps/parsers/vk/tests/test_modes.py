@@ -27,6 +27,7 @@ class ModeTests(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.db = Path(directory) / "state" / "vacancies.sqlite3"
+        self.result_file = Path(directory) / "result.json"
         self.detail_requests = []
         self.page = json.loads((FIXTURES / "list.json").read_text())
         self.detail = (FIXTURES / "detail.html").read_text().replace(
@@ -49,10 +50,12 @@ class ModeTests(unittest.TestCase):
         self.detail_requests.append(int(request.url.path.strip("/").split("/")[-1]))
         return httpx.Response(200, text=self.detail)
 
-    def invoke(self, *args, credentials=False):
+    def invoke(self, *args, credentials=False, report=False):
         out, err = io.StringIO(), io.StringIO()
         env = {"BACKEND_URL": "https://backend.test/api/v1", "PARSER_API_KEY": "fixture"} if credentials else {}
         env["PARSER_STATE_DB"] = str(self.db)
+        if report:
+            env["KIKO_RUN_RESULT_FILE"] = str(self.result_file)
         client_type = httpx.AsyncClient
         def client(**kwargs):
             return client_type(transport=httpx.MockTransport(self.serve), **kwargs)
@@ -76,12 +79,14 @@ class ModeTests(unittest.TestCase):
         self.assertEqual([r["external_id"] for r in json.loads(self.posts[0].content)["vacancies"]], ["809"])
 
     def test_reopened_database_skips_only_confirmed_cards(self):
-        self.assertEqual(self.invoke("dev")[0], 0)
+        self.assertEqual(self.invoke("dev", report=True)[0], 0)
         self.assertFalse(self.db.exists())
+        self.assertFalse(self.result_file.exists())
         self.detail_requests.clear()
         with patch.object(cli, "run_periodically", cli.run_once):
-            code, _, err = self.invoke("periodic", credentials=True)
+            code, _, err = self.invoke("periodic", credentials=True, report=True)
         self.assertEqual(code, 0, err)
+        self.assertFalse(self.result_file.exists())
         self.assertEqual(self.detail_requests, [808])
         sent = json.loads(self.posts[0].content)["vacancies"][0]
         with closing(sqlite3.connect(self.db)) as connection:
@@ -111,14 +116,17 @@ class ModeTests(unittest.TestCase):
             return serve(request)
 
         with patch.object(self, "serve", side_effect=fail_second_batch):
-            code, _, err = self.invoke("scheduler", "--batch-size", "1", credentials=True)
+            code, _, err = self.invoke("scheduler", "--batch-size", "1", credentials=True, report=True)
         self.assertEqual(code, 1, err)
+        self.assertEqual(json.loads(self.result_file.read_text(encoding="utf-8")), {"inserted": 1, "ignored": 0})
         self.assertEqual(self.detail_requests, [808, 809])
         self.detail_requests.clear()
         self.response = {"inserted": 0, "ignored": 1}
-        self.assertEqual(self.invoke("scheduler", credentials=True)[0], 0)
+        self.assertEqual(self.invoke("scheduler", credentials=True, report=True)[0], 0)
+        self.assertEqual(json.loads(self.result_file.read_text(encoding="utf-8")), {"inserted": 0, "ignored": 1})
         self.assertEqual(self.detail_requests, [809])
-        self.assertEqual(self.invoke("scheduler", credentials=True)[0], 0)
+        self.assertEqual(self.invoke("scheduler", credentials=True, report=True)[0], 0)
+        self.assertEqual(json.loads(self.result_file.read_text(encoding="utf-8")), {"inserted": 0, "ignored": 0})
         self.assertEqual(self.detail_requests, [809])
         with closing(sqlite3.connect(self.db)) as connection:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM delivered_vacancies").fetchone(), (2,))
