@@ -39,6 +39,12 @@ SYSTEM_PROMPT = (
 )
 
 
+class LlmTransientError(Exception):
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 @dataclass
 class LlmExtractionResult:
     is_vacancy: bool
@@ -98,18 +104,15 @@ class LlmExtractor:
                 headers=headers,
             )
             response.raise_for_status()
-        except (httpx.HTTPError, Exception) as err:
+        except httpx.HTTPError as err:
             logger.warning("LLM request failed: %s", err)
-            return LlmExtractionResult(is_vacancy=False, reason=f"LLM request error: {err}")
+            raise LlmTransientError(f"LLM request error: {err}") from err
 
         try:
             body = response.json()
             content = body["choices"][0]["message"]["content"]
             if not isinstance(content, str):
-                return LlmExtractionResult(
-                    is_vacancy=False,
-                    reason="Failed to parse LLM JSON response",
-                )
+                raise ValueError("LLM response content is not a string")
             cleaned = content.strip()
             if cleaned.startswith("```json"):
                 cleaned = cleaned[7:]
@@ -121,15 +124,16 @@ class LlmExtractor:
 
             data = json.loads(cleaned)
             if not isinstance(data, dict):
-                return LlmExtractionResult(
-                    is_vacancy=False,
-                    reason="Failed to parse LLM JSON response",
-                )
-        except (KeyError, IndexError, TypeError, json.JSONDecodeError, AttributeError):
-            return LlmExtractionResult(
-                is_vacancy=False,
-                reason="Failed to parse LLM JSON response",
-            )
+                raise ValueError("LLM response JSON is not an object")
+        except (
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError,
+            json.JSONDecodeError,
+            AttributeError,
+        ) as err:
+            raise LlmTransientError(f"Failed to parse LLM JSON response: {err}") from err
 
         if not data.get("is_vacancy", False):
             reason = data.get("reason") or "Not a vacancy"

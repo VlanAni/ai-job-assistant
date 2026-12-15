@@ -1,0 +1,18 @@
+name: kiko-habr
+services:
+  parser:
+    build:
+      context: ../../..
+      dockerfile: apps/parsers/habr/Dockerfile
+    image: kiko-habr-parser
+    restart: unless-stopped
+    environment:
+      - BACKEND_URL
+      - PARSER_API_KEY
+      - HABR_INTERVAL_SECONDS
+    volumes:
+      - vacancies:/var/lib/kiko
+
+volumes:
+  vacancies:
+    name: kiko-habr-vacancies

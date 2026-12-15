@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,9 @@ def sample_listing_html(fixtures_dir: Path) -> str:
 
 @pytest.fixture
 def sample_job_html(fixtures_dir: Path) -> str:
-    return (fixtures_dir / "sample_job.html").read_text(encoding="utf-8")
+    html = (fixtures_dir / "sample_job.html").read_text(encoding="utf-8")
+    published_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return html.replace("{{PUBLISHED_AT}}", published_at)
 
 
 @pytest.fixture

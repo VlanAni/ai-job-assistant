@@ -1,0 +1,14 @@
+{
+  "id": 15322,
+  "publication_slug_url": "backend-engineer-15322",
+  "status": "published",
+  "title": "Backend engineer",
+  "redirect_url": null,
+  "modified": "2025-03-04T08:00:00Z",
+  "vacancy": {
+    "id": 394841,
+    "cities": [{"id": 1, "slug": "moscow", "name": "Москва"}],
+    "work_modes": [{"id": 3, "slug": "mixed", "name": "Гибридный"}],
+    "skills": [{"id": 34, "name": "Python"}]
+  }
+}

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from src.models.raw_post import RawPost
 from src.models.vacancy import CreateVacancyRequest, LocationDTO, SalaryDTO
 from src.transformer.base import BaseTransformer
-from src.transformer.llm_extractor import LlmExtractor
+from src.transformer.llm_extractor import LlmExtractor, LlmTransientError
 from src.validation.rules import VACANCY_VALID_UP_TO
 from src.validation.validator import VacancyValidator
 
@@ -50,11 +50,21 @@ class PostParser(BaseTransformer):
                 elif curr in {"€", "eur"}:
                     curr = "EUR"
                 salary.currency = curr
+            if salary and salary.from_ is not None and salary.to is not None and salary.currency:
+                if not salary.text:
+                    salary.text = f"{salary.from_}-{salary.to} {salary.currency}"
+            else:
+                salary = None
 
             raw_location = data.get("location")
             location = LocationDTO.model_validate(raw_location) if raw_location else None
             if location and location.city and not location.country:
                 location.country = "Russia"
+            if location and location.city and location.country:
+                if not location.text:
+                    location.text = f"{location.city}, {location.country}"
+            else:
+                location = None
 
             description = (data.get("description") or post.text).strip()
             if len(description) < 300 and len(post.text.strip()) >= 300:
@@ -98,6 +108,8 @@ class PostParser(BaseTransformer):
                 return None
 
             return vacancy
+        except LlmTransientError:
+            raise
         except Exception as err:
             logger.warning("Failed to transform post url=%s: %s", post.url, err)
             return None

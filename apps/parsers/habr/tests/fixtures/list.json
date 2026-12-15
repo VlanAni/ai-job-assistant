@@ -1,0 +1,10 @@
+{
+  "list": [{
+    "id": 101, "title": "Backend developer", "remoteWork": true, "archived": false,
+    "qualification": "Middle", "company": {"title":"Example Co"}, "employment":"full_time",
+    "publishedDate":{"date":"2026-12-02T09:00:00+03:00"},
+    "locations":[{"title":"Москва","href":"/vacancies?city_id=678"}],
+    "salary":{"from":130000,"to":150000,"currency":"rur","formatted":"130000–150000 ₽"}
+  }],
+  "meta": {"currentPage":1, "totalPages":1}
+}
