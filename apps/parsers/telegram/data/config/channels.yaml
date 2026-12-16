@@ -1,10 +1,10 @@
 channels:
-  - username: "tproger_jobs"
+  - username: "kiko_demo_vacancies"
     enabled: true
-    tags: ["it", "development"]
+    tags: ["go", "devops", "python", "c++"]
   - username: "forpython"
-    enabled: true
+    enabled: false
     tags: ["python", "backend"]
   - username: "golang_jobs"
-    enabled: true
+    enabled: false
     tags: ["go", "backend"]

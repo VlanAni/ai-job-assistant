@@ -89,54 +89,10 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-      runner-vk:
-        condition: service_healthy
-      runner-habr:
-        condition: service_healthy
-      runner-yandex:
-        condition: service_healthy
       runner-telegram:
-        condition: service_healthy
-      runner-hirify:
         condition: service_healthy
       runner-web3career:
         condition: service_healthy
-
-  runner-vk:
-    <<: *runner-defaults
-    build:
-      <<: *runner-build
-      args:
-        PARSER: vk
-    environment:
-      <<: *parser-env
-      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
-    volumes:
-      - vk_state:/var/lib/kiko
-
-  runner-habr:
-    <<: *runner-defaults
-    build:
-      <<: *runner-build
-      args:
-        PARSER: habr
-    environment:
-      <<: *parser-env
-      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
-    volumes:
-      - habr_state:/var/lib/kiko
-
-  runner-yandex:
-    <<: *runner-defaults
-    build:
-      <<: *runner-build
-      args:
-        PARSER: yandex
-    environment:
-      <<: *parser-env
-      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
-    volumes:
-      - yandex_state:/var/lib/kiko
 
   runner-telegram:
     <<: *runner-defaults
@@ -158,18 +114,6 @@ services:
     volumes:
       - telegram_state:/var/lib/kiko
 
-  runner-hirify:
-    <<: *runner-defaults
-    build:
-      <<: *runner-build
-      args:
-        PARSER: hirify
-    environment:
-      <<: *parser-env
-      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
-    volumes:
-      - hirify_state:/var/lib/kiko
-    
   runner-web3career:
     <<: *runner-defaults
     build:
@@ -194,9 +138,5 @@ networks:
 
 volumes:
   postgres_data:
-  vk_state:
-  habr_state:
-  yandex_state:
   telegram_state:
-  hirify_state:
   web3career-state:
