@@ -3,12 +3,14 @@ runners:
   habr: http://runner-habr:8000
   yandex: http://runner-yandex:8000
   hirify: http://runner-hirify:8000
+  web3career: http://runner-web3career:8000
 
 interval_minutes:
   vk: 5
   habr: 5
   yandex: 5
   hirify: 5
+  web3career: 5
 
 jobs:
 
@@ -36,6 +38,12 @@ jobs:
 
   hirify:
     - id: hirify-dev
+      mode: dev
+      params:
+        max_pages: 2
+
+  web3career:
+    - id: web3career-recent-jobs
       mode: dev
       params:
         max_pages: 2
