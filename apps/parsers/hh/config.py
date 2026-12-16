@@ -102,4 +102,36 @@ class BackendConfig:
         return cls(base_url.rstrip("/"), api_key, batch_size, timeout)
 
 
+@dataclass(frozen=True)
+class LlmConfig:
+    api_key: str = field(repr=False)
+    model: str
+    base_url: str = "https://openrouter.ai/api/v1"
+    timeout: float = 30.0
+
+    @classmethod
+    def from_env(cls) -> "LlmConfig | None":
+        api_key = os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENROUTER_API_KEY", "").strip()
+        model = os.getenv("LLM_MODEL", "").strip()
+        if not api_key and not model:
+            return None
+        if not api_key or not model:
+            raise ValueError("Set LLM_MODEL and OPENROUTER_API_KEY (or LLM_API_KEY) together")
+        base_url = os.getenv("LLM_BASE_URL", cls.base_url).strip().rstrip("/")
+        url = urlsplit(base_url)
+        if (
+            url.scheme not in {"https", "http"}
+            or not url.hostname
+            or url.username is not None
+            or url.password is not None
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError("LLM_BASE_URL must be an HTTP(S) API base URL without credentials")
+        timeout = float(os.getenv("LLM_TIMEOUT", str(cls.timeout)))
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("LLM_TIMEOUT must be positive")
+        return cls(api_key, model, base_url, timeout)
+
+
 CONFIG = AppConfig()

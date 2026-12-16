@@ -2,6 +2,7 @@ import logging
 from collections.abc import Callable
 
 from config import AppConfig, BackendConfig
+from llm_extractor import LlmExtractionError, LlmExtractor
 from models import RunStats
 from scraper import HHScraper
 from sink import BackendApiSink
@@ -20,12 +21,14 @@ class HHPipeline:
         state: DeliveryState,
         scraper_factory: Callable[[], HHScraper],
         sink: BackendApiSink,
+        llm_extractor: LlmExtractor | None = None,
     ) -> None:
         self.config = config
         self.backend = backend
         self.state = state
         self.scraper_factory = scraper_factory
         self.sink = sink
+        self.llm_extractor = llm_extractor
         self.validator = VacancyValidator({"hh"})
 
     async def run_once(self) -> dict[str, int]:
@@ -33,7 +36,14 @@ class HHPipeline:
         scrape_stats: RunStats = scraper.run()
         transformed = []
         invalid = 0
+        llm_errors = 0
         for raw_vacancy in scraper.collected:
+            if self.llm_extractor is not None and not llm_errors:
+                try:
+                    raw_vacancy = await self.llm_extractor.enrich(raw_vacancy)
+                except LlmExtractionError as exc:
+                    llm_errors += 1
+                    logger.warning("Skipping LLM enrichment for the rest of this pass: %s", exc)
             try:
                 vacancy = to_create_vacancy(raw_vacancy)
             except ValueError as exc:
@@ -65,6 +75,7 @@ class HHPipeline:
             "collected": len(scraper.collected),
             "valid": len(transformed),
             "invalid": invalid,
+            "llm_errors": llm_errors,
             "inserted": inserted,
             "ignored": ignored,
         }

@@ -2,11 +2,15 @@ import argparse
 import asyncio
 import json
 import logging
+from contextlib import AsyncExitStack
 from dataclasses import replace
 
+import httpx
+
 from alerts import Alerter
-from config import CONFIG, AppConfig, BackendConfig
+from config import CONFIG, AppConfig, BackendConfig, LlmConfig
 from exceptions import SinkError
+from llm_extractor import LlmExtractor
 from logging_setup import setup_logging
 from pipeline import HHPipeline
 from request_manager import RequestManager
@@ -70,6 +74,7 @@ def create_pipeline(
     backend: BackendConfig,
     state: DeliveryState,
     logger: logging.Logger,
+    llm_extractor: LlmExtractor | None = None,
 ) -> HHPipeline:
     def scraper_factory() -> HHScraper:
         return HHScraper(
@@ -87,20 +92,27 @@ def create_pipeline(
         state,
         scraper_factory,
         BackendApiSink(backend.base_url, backend.api_key, backend.timeout_seconds),
+        llm_extractor,
     )
 
 
 async def run(config: AppConfig, backend: BackendConfig, mode: str, logger: logging.Logger) -> int:
-    with DeliveryState.open(config.storage.state_path, backend.base_url, "hh") as state:
-        pipeline = create_pipeline(config, backend, state, logger)
+    llm_config = LlmConfig.from_env()
+    async with AsyncExitStack() as stack:
+        state = stack.enter_context(
+            DeliveryState.open(config.storage.state_path, backend.base_url, "hh")
+        )
+        llm_extractor = None
+        if llm_config is not None:
+            client = await stack.enter_async_context(httpx.AsyncClient())
+            llm_extractor = LlmExtractor(llm_config, client)
+        pipeline = create_pipeline(config, backend, state, logger, llm_extractor)
+        stack.push_async_callback(pipeline.sink.close)
         runner = ScheduledRunner(pipeline.run_once, config.scheduler.poll_interval_seconds)
-        try:
-            stats = await runner.run_once() if mode == "scheduler" else await runner.start()
-            if stats is not None:
-                logger.info("Run stats: %s", json.dumps(stats, ensure_ascii=False))
-            return 0
-        finally:
-            await pipeline.sink.close()
+        stats = await runner.run_once() if mode == "scheduler" else await runner.start()
+        if stats is not None:
+            logger.info("Run stats: %s", json.dumps(stats, ensure_ascii=False))
+        return 0
 
 
 def main(argv: list[str] | None = None) -> int:
