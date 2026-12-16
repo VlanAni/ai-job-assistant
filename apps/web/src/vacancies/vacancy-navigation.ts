@@ -5,6 +5,14 @@ function recommendationSearch(minimumMatch: number) {
   return minimumMatch ? `?tab=for-you&match=${minimumMatch}` : "?tab=for-you";
 }
 
+function catalogSearch(offset: number) {
+  return offset ? `?offset=${offset}` : "";
+}
+
+export function getCatalogPath(offset: number) {
+  return vacanciesPath + catalogSearch(offset);
+}
+
 export function getRecommendationsPath(minimumMatch = 0) {
   return vacanciesPath + recommendationSearch(minimumMatch);
 }
@@ -15,7 +23,10 @@ export function getVacancyView(url: string) {
   const minimumMatch = personal
     ? matchThresholds.find((value) => String(value) === query.get("match")) ?? 0
     : 0;
-  const search = personal ? recommendationSearch(minimumMatch) : "";
+  const offsetParam = query.get("offset") ?? "";
+  const requestedOffset = Number(offsetParam);
+  const offset = !personal && /^\d+$/.test(offsetParam) && Number.isSafeInteger(requestedOffset) ? requestedOffset : 0;
+  const search = personal ? recommendationSearch(minimumMatch) : catalogSearch(offset);
 
-  return {personal, minimumMatch, search, listPath: vacanciesPath + search};
+  return {personal, minimumMatch, offset, search, listPath: vacanciesPath + search};
 }

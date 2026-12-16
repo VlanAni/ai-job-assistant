@@ -1,14 +1,18 @@
 import type {SearchSettings} from "./search-settings.ts";
 
-export interface Vacancy {
+export interface VacancyDisplay {
   readonly id: string;
   readonly title: string;
   readonly company: string;
   readonly source: string;
-  readonly sourceUrl: string;
+  readonly sourceUrl: string | null;
   readonly location: {readonly text: string};
   readonly salary: string;
   readonly description: string;
+}
+
+export interface Vacancy extends VacancyDisplay {
+  readonly sourceUrl: string;
   readonly skills: readonly string[];
   readonly grade: Exclude<SearchSettings["grade"], "">;
   readonly employmentType: Exclude<SearchSettings["employmentType"], "">;
