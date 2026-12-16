@@ -51,3 +51,13 @@ bin/
 
 # Sub-repositories
 hh-applicant-tool/
+
+# Local tooling
+.agents/
+.codex/
+.claude/
+.cursor/
+.superpowers/
+AGENTS.md
+CLAUDE.md
+/docs/superpowers/
