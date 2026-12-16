@@ -31,10 +31,10 @@ nav {
 }
 
 .header-content {
-  max-width: 64rem;
+  max-width: 67.5rem;
   margin-inline: auto;
-  padding: 0.75rem 1rem;
-  column-gap: 1.5rem;
+  padding: 1.125rem 3.5rem;
+  column-gap: 1.75rem;
 }
 
 .brand {
@@ -45,13 +45,18 @@ nav {
 }
 
 nav a {
-  padding: 0.45rem 0.65rem;
+  padding: 0.6875rem 0.75rem;
+  border: 1px solid #e1e3e7;
   border-radius: 0.25rem;
   color: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
 }
 
 nav a[aria-current="page"] {
+  border-color: transparent;
   background: #eaf0ff;
   color: #254ead;
 }
@@ -67,27 +72,136 @@ h1 {
   font-size: 1.75rem;
 }
 
-.vacancy-list {
+.cabinet-page {
   display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  max-width: 45rem;
+  margin-inline: auto;
+  padding-top: 0.625rem;
+  gap: 1.125rem;
 }
 
-.vacancy-list li {
-  padding: 0.85rem 1rem;
+.cabinet-page h1,
+.cabinet-page h2,
+.cabinet-page p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cabinet-page h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.cabinet-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
   border: 1px solid #e1e3e7;
   border-radius: 0.25rem;
   background: #fff;
 }
 
-.vacancy-list h2 {
-  margin: 0;
-  font-size: 1rem;
+.cabinet-panel h2 {
+  font-size: 1.125rem;
+  line-height: 1.2;
 }
 
-.vacancy-list p {
-  margin: 0.25rem 0 0;
+.cabinet-note {
   color: #575d66;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.cabinet-panel .button {
+  justify-self: start;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  padding: 0.6875rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: #254ead;
+  color: #fff;
+}
+
+.button-secondary {
+  border-color: #e1e3e7;
+  background: #fff;
+  color: inherit;
+}
+
+.login-page {
+  display: grid;
+  justify-items: center;
+  max-width: none;
+  padding-top: 10.625rem;
+}
+
+.login-content {
+  display: grid;
+  width: min(100%, 26.875rem);
+  gap: 1.125rem;
+}
+
+.login-content h1,
+.login-content p {
+  margin: 0;
+}
+
+.login-content h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.login-content p {
+  color: #575d66;
+  font-size: 0.875rem;
+}
+
+.login-content .login-brand {
+  color: inherit;
+  font-size: 1.5625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@media (max-width: 40rem) {
+  .cabinet-page {
+    padding-top: 0;
+    gap: 0.875rem;
+  }
+
+  .cabinet-page h1 {
+    font-size: 1.5625rem;
+  }
+
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.875rem 1rem 0.75rem;
+  }
+
+  .login-page {
+    padding-top: 6.875rem;
+  }
+
+  .login-content {
+    gap: 0.875rem;
+  }
+
+  .login-content h1 {
+    font-size: 1.5625rem;
+  }
 }
