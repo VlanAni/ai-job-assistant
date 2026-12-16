@@ -1,11 +1,12 @@
-import {useEffect} from "react";
-import {Link, useFetcher, useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs} from "react-router";
+import {useEffect, useRef} from "react";
+import {Link, useFetcher, useLoaderData, useRevalidator, type ActionFunctionArgs, type LoaderFunctionArgs} from "react-router";
 
 import {publicVacancyApi} from "../data/public-vacancy-api";
 import {listRecommendations} from "../data/recommendations";
 import {getVacancy} from "../data/vacancies";
 import {getVacancyActivity, markRecommendationViewed, setVacancyFavorite} from "../data/vacancy-activity";
 import {getVacancyView} from "./vacancy-navigation";
+import {VacancySummary} from "./VacancySummary";
 import "./vacancies.css";
 
 export async function loadVacancyDetails({params, request}: LoaderFunctionArgs) {
@@ -38,35 +39,28 @@ export async function updateVacancyFavorite({params, request}: ActionFunctionArg
 export function VacancyDetailsPage() {
   const {vacancy, recommendation, favorite, listPath, fromApi} = useLoaderData<typeof loadVacancyDetails>();
   const fetcher = useFetcher();
+  const {revalidate} = useRevalidator();
+  const backLink = useRef<HTMLAnchorElement>(null);
+  const vacancyId = vacancy?.id;
   const recommendationId = recommendation?.vacancy.id;
 
   useEffect(() => {
-    if (recommendationId) {
+    backLink.current?.focus({preventScroll: true});
+  }, [vacancyId]);
+
+  useEffect(() => {
+    if (recommendationId && !getVacancyActivity(recommendationId).viewed) {
       markRecommendationViewed(recommendationId);
+      void revalidate();
     }
-  }, [recommendationId]);
+  }, [recommendationId, revalidate]);
 
   return (
-    <div className="cabinet-page">
-      <Link to={listPath} className="button button-secondary vacancy-back">К списку</Link>
+    <article className="vacancy-detail">
+      <Link ref={backLink} to={listPath} className="vacancy-back">К списку вакансий</Link>
       {vacancy ? (
         <>
-          <h1>{vacancy.title}</h1>
-          <p className="cabinet-note">
-            {[vacancy.company, vacancy.location.text, vacancy.salary, fromApi ? vacancy.source : null].filter(Boolean).join(" · ")}
-          </p>
-          {recommendation && (
-            <section className="cabinet-panel">
-              <h2>Совпадение {recommendation.score}%</h2>
-              <p className="cabinet-note">{recommendation.explanation}</p>
-            </section>
-          )}
-          {vacancy.description && (
-            <section className="cabinet-panel">
-              <h2>О вакансии</h2>
-              <p className="cabinet-note">{vacancy.description}</p>
-            </section>
-          )}
+          <VacancySummary vacancy={vacancy} recommendation={recommendation} fromApi={fromApi} />
           {!fromApi && (
             <p className="cabinet-note vacancy-status" role="status">{favorite ? "Вакансия в избранном" : ""}</p>
           )}
@@ -91,7 +85,7 @@ export function VacancyDetailsPage() {
             )}
           </div>
         </>
-      ) : <h1>Вакансия не найдена</h1>}
-    </div>
+      ) : <h2 className="vacancy-detail-title">Вакансия не найдена</h2>}
+    </article>
   );
 }

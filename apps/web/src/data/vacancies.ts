@@ -22,7 +22,7 @@ const demoVacancies: readonly Vacancy[] = [
   {
     id: "c2d960dc-3e8b-4bbe-a71f-6bbc540f09e4",
     title: "Junior Python-разработчик",
-    company: "Студия Маяк",
+    company: "Microsoft",
     source: "HH.ru",
     sourceUrl: "https://hh.ru/search/vacancy?text=Python",
     location: {text: "Удалённо"},
@@ -35,7 +35,7 @@ const demoVacancies: readonly Vacancy[] = [
   {
     id: "161ca34c-8146-4197-95b3-6243181e63be",
     title: "Стажёр QA",
-    company: "Команда Линия",
+    company: "JetBrains",
     source: "HH.ru",
     sourceUrl: "https://hh.ru/search/vacancy?text=QA",
     location: {text: "Новосибирск"},

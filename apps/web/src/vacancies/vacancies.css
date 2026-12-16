@@ -1,56 +1,212 @@
-.vacancy-list {
+.cabinet-page.vacancies-page {
+  max-width: none;
+  gap: 1.3125rem;
+}
+
+.vacancy-workspace {
   display: grid;
-  gap: 1.125rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  align-items: start;
+  gap: 1.625rem;
+}
+
+.vacancy-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.vacancy-tabs {
+  gap: 0 1.1875rem;
+}
+
+.vacancy-filter {
+  margin-left: auto;
+  padding-block: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.vacancy-filter select {
+  min-height: 2rem;
+  max-width: 100%;
+  padding: 0.3125rem 0.375rem;
+  border: 1px solid var(--control-line);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.vacancy-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .vacancy-preview {
-  justify-items: start;
-  gap: 0.375rem;
-  padding: 0.875rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  min-height: 5.25rem;
+  gap: 0.0625rem 0.75rem;
+  padding: 0.9375rem 0.8125rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-.vacancy-preview a {
-  font-size: 0.875rem;
-  font-weight: 700;
+.vacancy-preview:hover {
+  background: var(--surface);
 }
 
-.vacancy-status:empty {
-  position: absolute;
+.vacancy-preview[aria-current="page"],
+.vacancy-preview[data-preview] {
+  background: var(--selected);
+  box-shadow: inset 3px 0 var(--accent);
 }
 
-.vacancy-back {
-  justify-self: start;
+.vacancy-preview:focus-visible {
+  outline-offset: -2px;
 }
 
+.vacancy-title {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.vacancy-score {
+  color: var(--accent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.vacancy-meta,
+.vacancy-salary,
+.vacancy-flags {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+}
+
+.vacancy-meta,
+.vacancy-flags {
+  color: var(--muted);
+}
+
+.vacancy-pagination,
 .vacancy-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.vacancy-filter {
-  display: flex;
+.vacancy-pagination {
+  margin-top: 1rem;
+}
+
+.vacancy-status:empty {
+  position: absolute;
+}
+
+.vacancy-detail {
+  overflow-wrap: anywhere;
+  padding: 1.375rem 1.4375rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5625rem;
+  background: var(--surface);
+}
+
+.vacancy-detail-title {
+  font-size: 1.625rem;
+  font-weight: 680;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+}
+
+.vacancy-detail .vacancy-meta {
+  margin-top: 0.3125rem;
+}
+
+.vacancy-detail .vacancy-detail-pay {
+  margin-top: 0.8125rem;
+  font-size: 1.125rem;
+  font-weight: 620;
+}
+
+.vacancy-match {
+  margin-top: 1.1875rem;
+  padding: 0.125rem 0 0.125rem 0.75rem;
+  border-left: 2px solid var(--accent);
+  font-size: 0.875rem;
+}
+
+.vacancy-match strong {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.vacancy-detail .vacancy-match p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+}
+
+.vacancy-detail .vacancy-about {
+  margin-top: 1.1875rem;
+  padding-top: 0.9375rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.vacancy-detail .vacancy-actions {
+  margin-top: 1.125rem;
+}
+
+.vacancy-back {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  justify-self: start;
+  min-height: 2.75rem;
+  margin-top: -0.5rem;
+  margin-bottom: 0.375rem;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
-.vacancy-filter select {
-  border-color: #8a929f;
-}
-
-@media (max-width: 40rem) {
-  .vacancy-list {
-    gap: 0.875rem;
+@media (max-width: 680px) {
+  .cabinet-page.vacancies-page {
+    gap: 0.6875rem;
   }
 
-  .vacancy-actions {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
+  .vacancy-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vacancy-tabs {
+    gap: 0 0.75rem;
+  }
+
+  .vacancy-detail {
+    padding: 1rem;
+  }
+
+  .vacancy-detail--preview,
+  .vacancy-workspace--selected .vacancy-catalog {
+    display: none;
+  }
+}
+
+@media (max-width: 42.5rem) {
+  .vacancy-preview[data-preview] {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .vacancy-preview[data-preview]:hover {
+    background: var(--surface);
   }
 }

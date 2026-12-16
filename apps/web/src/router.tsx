@@ -5,13 +5,14 @@ import { ProfilePage } from "./profile/ProfilePage";
 import {getSearchStatistics} from "./data/search-statistics";
 import {SignInPage} from "./SignInPage";
 import {StatisticsPage} from "./StatisticsPage";
+import {ThemeSwitch} from "./ThemeSwitch";
 import {loadVacancyDetails, updateVacancyFavorite, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
 import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
 import {VacancyLoadError} from "./vacancies/VacancyLoadError";
 
 const pages = {
-  profile: { path: "/profile", title: "Профиль" },
   vacancies: { path: "/vacancies", title: "Вакансии" },
+  profile: { path: "/profile", title: "Профиль" },
   stats: { path: "/stats", title: "Статистика" },
 };
 
@@ -21,11 +22,12 @@ function AppLayout() {
       <header className="app-header">
         <div className="header-content">
           <Link className="brand" to={pages.vacancies.path}>Kiko</Link>
-          <nav aria-label="Разделы кабинета">
+          <nav className="app-nav" aria-label="Разделы кабинета">
             {Object.values(pages).map(({ path, title }) => (
               <NavLink key={path} to={path}>{title}</NavLink>
             ))}
           </nav>
+          <ThemeSwitch />
         </div>
       </header>
       <main>
@@ -83,14 +85,15 @@ export const router = createBrowserRouter([
         loader: loadVacanciesPage,
         errorElement: vacanciesError,
         hydrateFallbackElement: vacanciesLoading,
-      },
-      {
-        path: "/vacancies/:vacancyId",
-        element: <VacancyDetailsPage />,
-        loader: loadVacancyDetails,
-        action: updateVacancyFavorite,
-        errorElement: <VacancyLoadError detail />,
-        hydrateFallbackElement: vacanciesLoading,
+        children: [
+          {
+            path: ":vacancyId",
+            element: <VacancyDetailsPage />,
+            loader: loadVacancyDetails,
+            action: updateVacancyFavorite,
+            errorElement: <VacancyLoadError detail />,
+          },
+        ],
       },
       {
         path: pages.stats.path,
