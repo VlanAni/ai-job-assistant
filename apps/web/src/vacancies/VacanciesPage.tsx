@@ -37,7 +37,7 @@ export function VacanciesPage() {
   const previousPage = pagination && pagination.offset > 0
     ? getCatalogPath(Math.max(0, pagination.offset - pagination.limit))
     : null;
-  const nextPage = pagination && pagination.offset + pagination.limit < pagination.total
+  const nextPage = pagination?.hasNext
     ? getCatalogPath(pagination.offset + pagination.limit)
     : null;
 

@@ -24,21 +24,47 @@ const vacancy = {
 test("the public catalog uses the API prefix and the requested page", async () => {
   const signal = new AbortController().signal;
   const api = createPublicVacancyApi(baseUrl, async (url, options) => {
-    assert.equal(url.href, "https://api.example.test/api/v1/vacancies?limit=20&offset=20");
+    assert.equal(url.href, "https://api.example.test/api/v1/vacancies?limit=21&offset=20");
     assert.equal(options.method, "GET");
     assert.equal(options.signal, signal);
     assert.equal(options.credentials, "omit");
     assert.equal(new Headers(options.headers).has("Authorization"), false);
-    return Response.json({items: [vacancy], total: 25, limit: 20, offset: 20});
+    const items = Array.from({length: 20}, () => vacancy);
+    return Response.json({items, total: 41, limit: 20, offset: 20});
   });
 
   const page = await api.list(20, signal);
 
-  assert.deepEqual({total: page.total, offset: page.offset, limit: page.limit}, {total: 25, offset: 20, limit: 20});
+  assert.deepEqual({offset: page.offset, limit: page.limit, hasNext: page.hasNext}, {offset: 20, limit: 20, hasNext: true});
   assert.equal(page.items[0].id, firstId);
   assert.equal(page.items[0].location.text, "Новосибирск, Россия");
   assert.equal(page.items[0].salary.replace(/\s/g, " "), "от 100 000 ₽");
   assert.equal(page.items[0].company, "");
+});
+
+test("the public catalog paginates a Go response without total", async () => {
+  const availableVacancies = Array.from({length: 40}, (_, index) => ({
+    ...vacancy,
+    id: "6a2f1301-d9b9-4caa-90a0-" + String(index).padStart(12, "0"),
+  }));
+  const api = createPublicVacancyApi(baseUrl, async (url) => {
+    const limit = Number(url.searchParams.get("limit"));
+    const offset = Number(url.searchParams.get("offset"));
+    return Response.json({items: availableVacancies.slice(offset, offset + limit), limit, offset});
+  });
+
+  const firstPage = await api.list(0);
+  assert.equal(firstPage.items.length, 20);
+  assert.equal(firstPage.limit, 20);
+  assert.equal(firstPage.hasNext, true);
+
+  const lastPage = await api.list(firstPage.offset + firstPage.limit);
+  assert.equal(lastPage.items.length, 20);
+  assert.equal(lastPage.items[0].id, availableVacancies[20].id);
+  assert.equal(lastPage.hasNext, false);
+
+  const emptyPage = await api.list(40);
+  assert.deepEqual(emptyPage, {items: [], hasNext: false, limit: 20, offset: 40});
 });
 
 test("a vacancy card reads the actual Go fields by UUID without credentials", async () => {
@@ -88,6 +114,11 @@ test("a vacancy response belonging to a different UUID is rejected", async () =>
 test("malformed catalog pagination is rejected", async () => {
   const api = createPublicVacancyApi(baseUrl, async () => Response.json({items: [], total: 0, limit: 0, offset: 0}));
 
+  await assert.rejects(api.list(0), /catalog/i);
+});
+
+test("a present but invalid total is rejected", async () => {
+  const api = createPublicVacancyApi(baseUrl, async () => Response.json({items: [], total: null, limit: 21, offset: 0}));
   await assert.rejects(api.list(0), /catalog/i);
 });
 

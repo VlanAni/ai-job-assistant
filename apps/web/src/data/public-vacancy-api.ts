@@ -2,9 +2,9 @@ import type {VacancyDisplay} from "./vacancies.ts";
 
 export interface PublicVacancyPage {
   readonly items: readonly VacancyDisplay[];
-  readonly total: number;
   readonly limit: number;
   readonly offset: number;
+  readonly hasNext: boolean;
 }
 
 const vacancyIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -106,15 +106,24 @@ export function createPublicVacancyApi(baseUrl: string, fetcher: typeof fetch = 
 
   return {
     async list(offset: number, signal?: AbortSignal): Promise<PublicVacancyPage> {
-      const query = new URLSearchParams({limit: String(catalogPageSize), offset: String(offset)});
+      const query = new URLSearchParams({limit: String(catalogPageSize + 1), offset: String(offset)});
       const response = await request("vacancies", signal, query);
       const {items, total, limit, offset: pageOffset} = recordOf(await readJson(response));
 
-      if (!Array.isArray(items) || !isCount(total) || !isCount(limit) || !limit || !isCount(pageOffset)) {
+      if (
+        !Array.isArray(items) ||
+        !isCount(limit) || limit === 0 ||
+        !isCount(pageOffset) ||
+        (total !== undefined && !isCount(total))
+      ) {
         throw new Error("Invalid vacancy catalog response from the API");
       }
 
-      return {items: items.map(mapVacancy), total, limit, offset: pageOffset};
+      const pageLimit = Math.min(limit, catalogPageSize);
+      const hasNext = total === undefined
+        ? items.length > pageLimit
+        : pageOffset + pageLimit < total;
+      return {items: items.slice(0, pageLimit).map(mapVacancy), limit: pageLimit, offset: pageOffset, hasNext};
     },
     async get(id: string | undefined, signal?: AbortSignal): Promise<VacancyDisplay | null> {
       if (!id || !vacancyIdPattern.test(id)) {
