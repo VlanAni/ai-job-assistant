@@ -31,7 +31,5 @@ def test_delivery_state_scopes_ids_by_destination_and_source():
 
         with DeliveryState.open(db_path, "http://backend-b.test/api/v1", "hh") as state:
             assert state.contains("101") is False
-
         with DeliveryState.open(db_path, "http://backend-a.test/api/v1", "telegram") as state:
             assert state.contains("101") is False
-

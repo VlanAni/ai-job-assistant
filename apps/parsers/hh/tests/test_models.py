@@ -39,4 +39,3 @@ def test_create_vacancy_payload_matches_current_contract_model():
     assert payload["location"] == {"text": "Москва", "country": "RU", "city": "Москва"}
     assert "gross" not in payload["salary"]
     assert "raw_text" not in payload
-
