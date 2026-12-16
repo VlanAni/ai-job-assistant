@@ -1,6 +1,13 @@
-import { createBrowserRouter, Link, Navigate, NavLink, Outlet, useLoaderData } from "react-router";
+import {createBrowserRouter, Link, NavLink, Outlet, replace} from "react-router";
 
-import { listVacancies } from "./data/vacancies";
+import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
+import { ProfilePage } from "./profile/ProfilePage";
+import {getSearchStatistics} from "./data/search-statistics";
+import {SignInPage} from "./SignInPage";
+import {StatisticsPage} from "./StatisticsPage";
+import {loadVacancyDetails, updateVacancyFavorite, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
+import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
+import {VacancyLoadError} from "./vacancies/VacancyLoadError";
 
 const pages = {
   profile: { path: "/profile", title: "Профиль" },
@@ -28,24 +35,6 @@ function AppLayout() {
   );
 }
 
-function VacanciesPage() {
-  const vacancies = useLoaderData<typeof listVacancies>();
-
-  return (
-    <>
-      <h1>{pages.vacancies.title}</h1>
-      <ul className="vacancy-list">
-        {vacancies.map(({ id, title, company, location, source }) => (
-          <li key={id}>
-            <h2>{title}</h2>
-            <p>{[company, location?.text, source].filter(Boolean).join(" · ")}</p>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
 function NotFoundPage() {
   return (
     <>
@@ -55,19 +44,60 @@ function NotFoundPage() {
   );
 }
 
+function signInDestination(request: Request) {
+  return getDemoDestination(new URL(request.url).searchParams.get("next"));
+}
+
+const cabinetLoading = <p role="status">Загрузка кабинета…</p>;
+const vacanciesLoading = <p role="status">Загрузка вакансий…</p>;
+const vacanciesError = <VacancyLoadError />;
+
 export const router = createBrowserRouter([
+  {
+    index: true,
+    loader: () => replace(isDemoSignedIn() ? pages.vacancies.path : "/login"),
+    hydrateFallbackElement: cabinetLoading,
+  },
+  {
+    path: "/login",
+    loader: ({ request }) => (isDemoSignedIn() ? replace(signInDestination(request)) : null),
+    action: ({ request }) => {
+      signInDemoUser();
+      return replace(signInDestination(request));
+    },
+    element: <SignInPage />,
+    hydrateFallbackElement: cabinetLoading,
+  },
   {
     element: <AppLayout />,
     children: [
-      { index: true, element: <Navigate to={pages.vacancies.path} replace /> },
-      { path: pages.profile.path, element: <h1>{pages.profile.title}</h1> },
+      {
+        path: pages.profile.path,
+        loader: () => (isDemoSignedIn() ? null : replace("/login?next=profile")),
+        element: <ProfilePage />,
+        hydrateFallbackElement: cabinetLoading,
+      },
       {
         path: pages.vacancies.path,
         element: <VacanciesPage />,
-        loader: listVacancies,
-        hydrateFallbackElement: <p role="status">Загрузка вакансий…</p>,
+        loader: loadVacanciesPage,
+        errorElement: vacanciesError,
+        hydrateFallbackElement: vacanciesLoading,
       },
-      { path: pages.stats.path, element: <h1>{pages.stats.title}</h1> },
+      {
+        path: "/vacancies/:vacancyId",
+        element: <VacancyDetailsPage />,
+        loader: loadVacancyDetails,
+        action: updateVacancyFavorite,
+        errorElement: <VacancyLoadError detail />,
+        hydrateFallbackElement: vacanciesLoading,
+      },
+      {
+        path: pages.stats.path,
+        element: <StatisticsPage />,
+        loader: () => getSearchStatistics(),
+        hydrateFallbackElement: cabinetLoading,
+      },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

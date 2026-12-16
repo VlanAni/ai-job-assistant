@@ -1,0 +1,120 @@
+.profile-page {
+  display: grid;
+  max-width: 45rem;
+  margin-inline: auto;
+  gap: 1.125rem;
+}
+
+.profile-page h1,
+.profile-card h2,
+.profile-card p {
+  margin: 0;
+}
+
+.profile-page h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.profile-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #e1e3e7;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+
+.profile-card h2 {
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.profile-note,
+.profile-error {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-note {
+  color: #575d66;
+}
+
+.profile-error {
+  color: #a4262c;
+}
+
+.resume-picker {
+  position: relative;
+  justify-self: start;
+}
+
+.resume-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.resume-picker:focus-within {
+  outline: 2px solid #254ead;
+  outline-offset: 2px;
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 0.5rem;
+}
+
+.settings-field {
+  display: grid;
+  gap: 0.3125rem;
+}
+
+.settings-field span {
+  color: #575d66;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.settings-field input,
+.settings-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a929f;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+@media (max-width: 40rem) {
+  .settings-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-page {
+    gap: 0.875rem;
+  }
+
+  .profile-page h1 {
+    font-size: 1.5625rem;
+  }
+}
+
+.profile-recommendations {
+  justify-self: start;
+}
