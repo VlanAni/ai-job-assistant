@@ -26,3 +26,8 @@
 !apps/parsers/hirify/uv.lock
 !apps/parsers/hirify/README.md
 !apps/parsers/hirify/src/**/*.py
+
+!apps/parsers/web3career/pyproject.toml
+!apps/parsers/hirify/uv.lock
+!apps/parsers/web3career/README.md
+!apps/parsers/web3career/src/**/*.py

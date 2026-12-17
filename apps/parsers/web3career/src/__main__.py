@@ -39,7 +39,9 @@ async def main() -> None:
         action="store_true",
         help="Run one preview pass with --output; otherwise alias for '--mode scheduler'",
     )
-    parser.add_argument("--output", type=Path, help="Write one dev pass as UTF-8 JSON Lines")
+    parser.add_argument(
+        "--output", type=Path, help="Write one dev pass as UTF-8 JSON Lines"
+    )
     parser.add_argument(
         "--max-pages",
         type=int,
@@ -49,6 +51,17 @@ async def main() -> None:
     args = parser.parse_args()
     if args.output is not None and (args.mode != "dev" or not args.run_once):
         parser.error("--output requires --mode dev --run-once")
+
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=None,
+        help="Maximum vacancies per batch. Overrides BATCH_SIZE.",
+    )
+    args = parser.parse_args()
+
+    if args.batch_size is not None and args.batch_size < 1:
+        parser.error("--batch-size must be a positive integer")
 
     settings = Settings()
     setup_logging(settings.log_level)
@@ -66,7 +79,9 @@ async def run(
 ) -> None:
     logger.info("Initializing Web3.career Parser Service...")
 
-    max_pages = args.max_pages if args.max_pages is not None else settings.web3career_max_pages
+    max_pages = (
+        args.max_pages if args.max_pages is not None else settings.web3career_max_pages
+    )
 
     extractor = Web3CareerExtractor(
         base_url=settings.web3career_base_url,

@@ -45,6 +45,8 @@ services:
         condition: service_healthy
       runner-hirify:
         condition: service_healthy
+      runner-web3career:
+        condition: service_healthy
 
   runner-vk:
     <<: *runner-defaults
