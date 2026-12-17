@@ -42,6 +42,23 @@ test("the public catalog uses the API prefix and the requested page", async () =
   assert.equal(page.items[0].company, "");
 });
 
+test("a relative API prefix uses the frontend origin", async () => {
+  const api = createPublicVacancyApi("/api/v1", async (url) => {
+    assert.equal(url.href, "http://localhost:8081/api/v1/vacancies?limit=21&offset=0");
+    return Response.json({items: [], limit: 21, offset: 0});
+  }, "http://localhost:8081");
+
+  assert.deepEqual((await api.list(0)).items, []);
+});
+
+test("a relative API prefix cannot change the frontend origin", async () => {
+  const api = createPublicVacancyApi("//api.example.test/api/v1", () => {
+    assert.fail("A relative API prefix must stay on the frontend origin");
+  }, "http://localhost:8081");
+
+  await assert.rejects(api.list(0), /Invalid vacancy API base URL/);
+});
+
 test("the public catalog paginates a Go response without total", async () => {
   const availableVacancies = Array.from({length: 40}, (_, index) => ({
     ...vacancy,

@@ -25,9 +25,9 @@ function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function readWebUrl(value: unknown): URL | null {
+function readWebUrl(value: unknown, base?: string): URL | null {
   try {
-    const url = new URL(textOf(value));
+    const url = new URL(textOf(value), base);
     const isWebUrl = url.protocol === "https:" || url.protocol === "http:";
     return isWebUrl && !url.username && !url.password ? url : null;
   } catch {
@@ -87,11 +87,16 @@ async function readJson(response: Response): Promise<unknown> {
   return response.json();
 }
 
-export function createPublicVacancyApi(baseUrl: string, fetcher: typeof fetch = fetch) {
-  const base = readWebUrl(baseUrl);
+export function createPublicVacancyApi(
+  baseUrl: string,
+  fetcher: typeof fetch = fetch,
+  origin = globalThis.location?.origin,
+) {
+  const relative = baseUrl.startsWith("/");
+  const base = readWebUrl(baseUrl, relative ? origin : undefined);
 
   function request(path: string, signal?: AbortSignal, query?: URLSearchParams) {
-    if (!base || base.search || base.hash) {
+    if (!base || (relative && base.origin !== origin) || base.search || base.hash) {
       throw new Error("Invalid vacancy API base URL");
     }
 
