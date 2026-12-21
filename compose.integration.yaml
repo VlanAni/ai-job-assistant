@@ -73,6 +73,18 @@ services:
       retries: 10
       start_period: 5s
 
+  web:
+    build:
+      context: ./apps/web
+      args:
+        VITE_VACANCIES_API_URL: /api/v1
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:80"
+    networks: [parser_backend]
+    depends_on:
+      backend:
+        condition: service_healthy
+
   scheduler:
     build:
       context: ./apps/scheduler/core
@@ -92,6 +104,12 @@ services:
       runner-telegram:
         condition: service_healthy
       runner-web3career:
+        condition: service_healthy
+      runner-vk:
+        condition: service_healthy
+      runner-habr:
+        condition: service_healthy
+      runner-yandex:
         condition: service_healthy
 
   runner-telegram:
@@ -126,6 +144,45 @@ services:
     volumes:
       - web3career-state:/var/lib/kiko
 
+  runner-vk:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: vk
+    environment:
+      <<: *parser-env
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - vk_state:/var/lib/kiko
+
+  runner-habr:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: habr
+    environment:
+      <<: *parser-env
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - habr_state:/var/lib/kiko
+
+  runner-yandex:
+    <<: *runner-defaults
+    build:
+      context: .
+      dockerfile: apps/scheduler/runner/Dockerfile
+      args:
+        PARSER: yandex
+    environment:
+      <<: *parser-env
+      PARSER_STATE_DB: /var/lib/kiko/vacancies.sqlite3
+    volumes:
+      - yandex_state:/var/lib/kiko
+
 networks:
   scheduler_runners:
     driver: bridge
@@ -140,3 +197,6 @@ volumes:
   postgres_data:
   telegram_state:
   web3career-state:
+  yandex_state:
+  vk_state:
+  habr_state: 

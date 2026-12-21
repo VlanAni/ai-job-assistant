@@ -1,12 +1,31 @@
 runners:
   telegram: http://runner-telegram:8000
   web3career: http://runner-web3career:8000
+  vk: http://runner-vk:8000
+  habr: http://runner-habr:8000
+  yandex: http://runner-yandex:8000
+  
 
 interval_minutes:
-  telegram: 5
-  web3career: 5
+  telegram: 60
+  web3career: 60
+  vk: 60
+  habr: 60
+  yandex: 60
 
 jobs:
+  vk:
+    - id: demo-vk
+      mode: scheduler
+      params: {batch_size: 1}
+  habr:
+    - id: demo-habr
+      mode: scheduler
+      params: {max_pages: 1, batch_size: 1}
+  yandex:
+    - id: demo-yandex
+      mode: scheduler
+      params: {max_pages: 1, batch_size: 1}
   telegram:
     - id: telegram-configured-channels
       mode: scheduler
