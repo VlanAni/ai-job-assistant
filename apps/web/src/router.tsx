@@ -1,19 +1,18 @@
 import {createBrowserRouter, Link, NavLink, Outlet, replace} from "react-router";
 
-import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
+import {initializeDemoProfile} from "./data/demo-profile";
+import {getDemoDestination, isDemoSignedIn, signInDemoUser} from "./data/demo-session";
 import { ProfilePage } from "./profile/ProfilePage";
-import {getSearchStatistics} from "./data/search-statistics";
 import {SignInPage} from "./SignInPage";
-import {StatisticsPage} from "./StatisticsPage";
 import {ThemeSwitch} from "./ThemeSwitch";
+import {DemoVacancySourcePage} from "./vacancies/DemoVacancySourcePage";
 import {loadVacancyDetails, updateVacancyFavorite, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
 import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
 import {VacancyLoadError} from "./vacancies/VacancyLoadError";
 
 const pages = {
-  vacancies: { path: "/vacancies", title: "Вакансии" },
+  vacancies: { path: "/vacancies", title: "Рекомендации" },
   profile: { path: "/profile", title: "Профиль" },
-  stats: { path: "/stats", title: "Статистика" },
 };
 
 function AppLayout() {
@@ -41,7 +40,7 @@ function NotFoundPage() {
   return (
     <>
       <h1>Страница не найдена</h1>
-      <Link to={pages.vacancies.path}>К вакансиям</Link>
+      <Link to={pages.vacancies.path}>К рекомендациям</Link>
     </>
   );
 }
@@ -51,7 +50,7 @@ function signInDestination(request: Request) {
 }
 
 const cabinetLoading = <p role="status">Загрузка кабинета…</p>;
-const vacanciesLoading = <p role="status">Загрузка вакансий…</p>;
+const vacanciesLoading = <p role="status">Загрузка рекомендаций…</p>;
 const vacanciesError = <VacancyLoadError />;
 
 export const router = createBrowserRouter([
@@ -63,7 +62,8 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     loader: ({ request }) => (isDemoSignedIn() ? replace(signInDestination(request)) : null),
-    action: ({ request }) => {
+    action: ({request}) => {
+      initializeDemoProfile();
       signInDemoUser();
       return replace(signInDestination(request));
     },
@@ -82,7 +82,15 @@ export const router = createBrowserRouter([
       {
         path: pages.vacancies.path,
         element: <VacanciesPage />,
-        loader: loadVacanciesPage,
+        loader: (args) => {
+          if (!isDemoSignedIn()) {
+            const {pathname, search} = new URL(args.request.url);
+            const query = new URLSearchParams({next: pathname + search});
+            return replace(`/login?${query}`);
+          }
+          initializeDemoProfile();
+          return loadVacanciesPage(args);
+        },
         errorElement: vacanciesError,
         hydrateFallbackElement: vacanciesLoading,
         children: [
@@ -95,12 +103,8 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      {
-        path: pages.stats.path,
-        element: <StatisticsPage />,
-        loader: () => getSearchStatistics(),
-        hydrateFallbackElement: cabinetLoading,
-      },
+      {path: "/stats", loader: () => replace(pages.vacancies.path)},
+      {path: "/demo/vacancies/:vacancyId/source", element: <DemoVacancySourcePage />},
       { path: "*", element: <NotFoundPage /> },
     ],
   },

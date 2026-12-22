@@ -1,4 +1,4 @@
-import { Form } from "react-router";
+import {Form} from "react-router";
 
 import {ThemeSwitch} from "./ThemeSwitch";
 
@@ -10,11 +10,11 @@ export function SignInPage() {
           <p className="login-brand">Kiko</p>
           <ThemeSwitch />
         </div>
-        <h1>Вход в личный кабинет</h1>
-        <p>Смотри вакансии и получай рекомендации по резюме</p>
+        <h1>Личный кабинет Kiko</h1>
+        <p>Посмотрите рекомендации на примере готового профиля</p>
         <Form method="post" replace>
           <button type="submit" className="button button-primary">
-            Войти через Telegram
+            Открыть демо
           </button>
         </Form>
       </div>

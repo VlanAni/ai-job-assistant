@@ -31,6 +31,10 @@ export interface SearchSettingsDraft {
 
 const settingsKey = "kiko.demo.search-settings";
 
+export function hasSavedSearchSettings(storage: DemoStorage = demoStorage): boolean {
+  return storage.getItem(settingsKey) !== null;
+}
+
 const defaultSettings: SearchSettings = {
   skills: ["Python", "SQL"],
   grade: "JUNIOR",

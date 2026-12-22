@@ -28,7 +28,14 @@ test("demo sign-in returns to the profile when requested", () => {
   assert.equal(getDemoDestination("profile"), "/profile");
 });
 
+test("demo sign-in keeps the recommendation or vacancy path and its filters", () => {
+  const vacancy = "/vacancies/c2d960dc-3e8b-4bbe-a71f-6bbc540f09e4?match=80";
+  assert.equal(getDemoDestination("/vacancies?scenario=empty"), "/vacancies?scenario=empty");
+  assert.equal(getDemoDestination(vacancy), vacancy);
+});
+
 test("demo sign-in opens the catalog for an absent or external return address", () => {
   assert.equal(getDemoDestination(null), "/vacancies");
   assert.equal(getDemoDestination("https://example.com/"), "/vacancies");
+  assert.equal(getDemoDestination("//example.com/vacancies"), "/vacancies");
 });

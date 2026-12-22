@@ -1,90 +1,137 @@
-import {useEffect, useRef} from "react";
-import {Link, useFetcher, useLoaderData, useRevalidator, type ActionFunctionArgs, type LoaderFunctionArgs} from "react-router";
+import {useEffect, useRef, useState} from "react";
+import {Link, useFetcher, useLoaderData, useLocation, useRevalidator, type ActionFunctionArgs, type LoaderFunctionArgs} from "react-router";
 
-import {publicVacancyApi} from "../data/public-vacancy-api";
-import {listRecommendations} from "../data/recommendations";
-import {getVacancy} from "../data/vacancies";
+import {getDemoRecommendation} from "../data/demo-recommendations";
+import {loadResume} from "../data/resume";
 import {getVacancyActivity, markRecommendationViewed, setVacancyFavorite} from "../data/vacancy-activity";
-import {getVacancyView} from "./vacancy-navigation";
+import {vacanciesPath} from "./vacancy-navigation";
 import {VacancySummary} from "./VacancySummary";
 import "./vacancies.css";
 
-export async function loadVacancyDetails({params, request}: LoaderFunctionArgs) {
-  const view = getVacancyView(request.url);
-  if (publicVacancyApi && !view.personal) {
-    const vacancy = await publicVacancyApi.get(params.vacancyId, request.signal);
-    return {vacancy, recommendation: undefined, favorite: false, listPath: view.listPath, fromApi: true};
-  }
-
-  const vacancy = getVacancy(params.vacancyId);
-  const recommendations = vacancy && view.personal ? await listRecommendations() : null;
-  const recommendation = recommendations?.find((item) => item.vacancy.id === vacancy?.id);
-  const favorite = vacancy ? getVacancyActivity(vacancy.id).favorite : false;
-  return {vacancy, recommendation, favorite, listPath: view.listPath, fromApi: false};
+export function loadVacancyDetails({params, request}: LoaderFunctionArgs) {
+  const recommendation = getDemoRecommendation(params.vacancyId);
+  const favorite = recommendation ? getVacancyActivity(recommendation.id).favorite : false;
+  return {recommendation, favorite, needsResume: !loadResume(), listPath: vacanciesPath + new URL(request.url).search};
 }
 
 export async function updateVacancyFavorite({params, request}: ActionFunctionArgs) {
-  if (publicVacancyApi && !getVacancyView(request.url).personal) {
-    return null;
-  }
-
-  const vacancy = getVacancy(params.vacancyId);
+  const recommendation = getDemoRecommendation(params.vacancyId);
   const favorite = (await request.formData()).get("favorite");
-  if (vacancy && (favorite === "true" || favorite === "false")) {
-    setVacancyFavorite(vacancy.id, favorite === "true");
+  if (recommendation && loadResume() && (favorite === "true" || favorite === "false")) {
+    setVacancyFavorite(recommendation.id, favorite === "true");
   }
   return null;
 }
 
+function CoverLetter({template}: {template: string}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [copyStatus, setCopyStatus] = useState("");
+  const draftInput = useRef<HTMLTextAreaElement>(null);
+  const isOpen = draft !== null;
+
+  useEffect(() => {
+    if (isOpen) {
+      draftInput.current?.focus();
+    }
+  }, [isOpen]);
+
+  async function copyLetter() {
+    if (draft === null) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(draft);
+      setCopyStatus("Письмо скопировано");
+    } catch {
+      draftInput.current?.select();
+      setCopyStatus("Не удалось скопировать автоматически. Скопируйте выделенный текст вручную");
+    }
+  }
+
+  return (
+    <section className="vacancy-letter" aria-label="Сопроводительное письмо">
+      {draft === null ? (
+        <button type="button" className="button button-primary" onClick={() => setDraft(template)}>
+          Сгенерировать сопроводительное письмо
+        </button>
+      ) : (
+        <>
+          <label htmlFor="cover-letter-draft">Черновик сопроводительного письма</label>
+          <p className="cabinet-note" id="cover-letter-note">Демо-текст можно отредактировать перед копированием</p>
+          <textarea
+            id="cover-letter-draft"
+            ref={draftInput}
+            aria-describedby="cover-letter-note"
+            value={draft}
+            rows={8}
+            onChange={(event) => {
+              setDraft(event.currentTarget.value);
+              setCopyStatus("");
+            }}
+          />
+          <button type="button" className="button button-primary" disabled={!draft.trim()} onClick={() => void copyLetter()}>
+            Скопировать письмо
+          </button>
+          <p className="cabinet-note vacancy-status" role="status">{copyStatus}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function VacancyDetailsPage() {
-  const {vacancy, recommendation, favorite, listPath, fromApi} = useLoaderData<typeof loadVacancyDetails>();
+  const {recommendation, favorite, listPath, needsResume} = useLoaderData<typeof loadVacancyDetails>();
   const fetcher = useFetcher();
+  const {search} = useLocation();
   const {revalidate} = useRevalidator();
   const backLink = useRef<HTMLAnchorElement>(null);
-  const vacancyId = vacancy?.id;
-  const recommendationId = recommendation?.vacancy.id;
+  const vacancyId = recommendation?.id;
 
   useEffect(() => {
     backLink.current?.focus({preventScroll: true});
   }, [vacancyId]);
 
   useEffect(() => {
-    if (recommendationId && !getVacancyActivity(recommendationId).viewed) {
-      markRecommendationViewed(recommendationId);
+    if (vacancyId && !needsResume && !getVacancyActivity(vacancyId).viewed) {
+      markRecommendationViewed(vacancyId);
       void revalidate();
     }
-  }, [recommendationId, revalidate]);
+  }, [vacancyId, needsResume, revalidate]);
 
   return (
     <article className="vacancy-detail">
-      <Link ref={backLink} to={listPath} className="vacancy-back">К списку вакансий</Link>
-      {vacancy ? (
-        <>
-          <VacancySummary vacancy={vacancy} recommendation={recommendation} fromApi={fromApi} />
-          {!fromApi && (
-            <p className="cabinet-note vacancy-status" role="status">{favorite ? "Вакансия в избранном" : ""}</p>
-          )}
-          <div className="vacancy-actions">
-            {!fromApi && (
+      <Link ref={backLink} to={listPath} className="vacancy-back">К рекомендациям</Link>
+      {recommendation ? (
+        needsResume ? (
+          <section aria-labelledby="resume-required-heading">
+            <h2 id="resume-required-heading">Добавьте резюме</h2>
+            <p className="cabinet-note">Загрузите файл в профиле, чтобы открыть демо-подборку</p>
+            <div className="vacancy-actions">
+              <Link to="/profile" className="button button-primary">Загрузить резюме</Link>
+            </div>
+          </section>
+        ) : (
+          <>
+            <VacancySummary recommendation={recommendation} />
+            <CoverLetter key={recommendation.id} template={recommendation.letter} />
+            <div className="vacancy-actions">
               <fetcher.Form method="post">
                 <button
                   type="submit"
                   name="favorite"
                   value={String(!favorite)}
-                  className={`button ${favorite ? "button-secondary" : "button-primary"}`}
+                  className="button button-secondary"
                   disabled={fetcher.state !== "idle"}
                 >
                   {favorite ? "Убрать из избранного" : "В избранное"}
                 </button>
               </fetcher.Form>
-            )}
-            {vacancy.sourceUrl && (
-              <a href={vacancy.sourceUrl} target="_blank" rel="noopener noreferrer" className="button button-secondary">
-                {fromApi ? "Открыть на" : "Поиск на"} {vacancy.source}
-              </a>
-            )}
-          </div>
-        </>
+              <Link to={`/demo/vacancies/${recommendation.id}/source${search}`} target="_blank" rel="noopener noreferrer" className="vacancy-source">
+                Полное описание
+              </Link>
+            </div>
+          </>
+        )
       ) : <h2 className="vacancy-detail-title">Вакансия не найдена</h2>}
     </article>
   );
