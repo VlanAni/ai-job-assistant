@@ -26,13 +26,16 @@ function matchVacancy(
     return null;
   }
 
+  const {city, country, employmentTypes, grade} = settings;
+  const cityMatches = !city || normalize(city) === normalize(vacancy.location.city ?? vacancy.location.text);
+  const countryMatches = !country || normalize(country) === normalize(vacancy.location.country ?? "");
   const preferences = [
-    {desired: settings.grade, offered: vacancy.grade, reason: "Подходит грейд"},
-    {desired: normalize(settings.location), offered: normalize(vacancy.location.text), reason: "Подходит локация"},
-    {desired: settings.employmentType, offered: vacancy.employmentType, reason: "Подходит формат работы"},
-  ].filter(({desired}) => desired !== "");
+    {active: Boolean(grade), matches: grade === vacancy.grade, reason: "Подходит грейд"},
+    {active: Boolean(city || country), matches: cityMatches && countryMatches, reason: "Подходит локация"},
+    {active: employmentTypes.length > 0, matches: employmentTypes.includes(vacancy.employmentType), reason: "Подходит формат работы"},
+  ].filter(({active}) => active);
 
-  const matchingPreferences = preferences.filter(({desired, offered}) => desired === offered);
+  const matchingPreferences = preferences.filter(({matches}) => matches);
   const matched = matchingSkills.length * skillWeight + matchingPreferences.length;
   if (matched === 0) {
     return null;

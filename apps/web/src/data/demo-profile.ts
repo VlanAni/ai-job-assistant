@@ -8,8 +8,10 @@ export function initializeDemoProfile(): void {
     saveSearchSettings({
       skills: "Python, SQL, Git",
       grade: "JUNIOR",
-      location: "Новосибирск",
-      employmentType: "REMOTE",
+      country: "Россия",
+      city: "Новосибирск",
+      salaryMin: "90000",
+      employmentTypes: ["REMOTE"],
     });
   }
 }

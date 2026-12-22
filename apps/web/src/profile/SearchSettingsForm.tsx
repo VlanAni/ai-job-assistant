@@ -10,14 +10,14 @@ import {
 } from "../data/search-settings";
 
 function toDraft(settings: SearchSettings): SearchSettingsDraft {
-  return { ...settings, skills: settings.skills.join(", ") };
+  return {...settings, skills: settings.skills.join(", "), salaryMin: settings.salaryMin?.toString() ?? ""};
 }
 
 export function SearchSettingsForm() {
   const [draft, setDraft] = useState(() => toDraft(loadSearchSettings()));
   const [saved, setSaved] = useState(false);
 
-  function updateDraft(field: keyof SearchSettingsDraft, value: string) {
+  function updateDraft<Field extends keyof SearchSettingsDraft>(field: Field, value: SearchSettingsDraft[Field]) {
     setDraft((current) => ({ ...current, [field]: value }));
     setSaved(false);
   }
@@ -55,27 +55,57 @@ export function SearchSettingsForm() {
           </select>
         </label>
         <label className="settings-field">
-          <span>Локация</span>
+          <span>Страна</span>
           <input
-            name="location"
-            value={draft.location}
-            onChange={(event) => updateDraft("location", event.target.value)}
+            name="country"
+            placeholder="Например, Россия"
+            value={draft.country}
+            onChange={(event) => updateDraft("country", event.target.value)}
           />
         </label>
         <label className="settings-field">
-          <span>Формат работы</span>
-          <select
-            name="employmentType"
-            value={draft.employmentType}
-            onChange={(event) => updateDraft("employmentType", event.target.value)}
-          >
-            <option value="">Любой формат</option>
-            {employmentOptions.map(({ value, label }) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
+          <span>Город</span>
+          <input
+            name="city"
+            placeholder="Например, Новосибирск"
+            value={draft.city}
+            onChange={(event) => updateDraft("city", event.target.value)}
+          />
+        </label>
+        <label className="settings-field">
+          <span>Зарплата от, ₽ в месяц</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            max={Number.MAX_SAFE_INTEGER}
+            step="1"
+            name="salaryMin"
+            placeholder="Например, 90000"
+            value={draft.salaryMin}
+            onChange={(event) => updateDraft("salaryMin", event.target.value)}
+          />
         </label>
       </div>
+      <fieldset className="settings-formats">
+        <legend>Формат работы</legend>
+        <div>
+          {employmentOptions.map(({value, label}) => (
+            <label key={value}>
+              <input
+                type="checkbox"
+                name="employmentTypes"
+                value={value}
+                checked={draft.employmentTypes.includes(value)}
+                onChange={(event) => updateDraft("employmentTypes", event.target.checked
+                  ? [...draft.employmentTypes, value]
+                  : draft.employmentTypes.filter((format) => format !== value))}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="settings-actions">
         <button type="submit" className="button button-secondary">Сохранить настройки</button>
         <p className="profile-note" role="status">{saved ? "Настройки сохранены" : ""}</p>

@@ -9,15 +9,19 @@ test("saved settings survive reopening the profile", () => {
   const expected = {
     skills: ["Go", "SQL", "Docker"],
     grade: "MIDDLE",
-    location: "Томск",
-    employmentType: "HYBRID",
+    country: "Россия",
+    city: "Томск",
+    salaryMin: 120000,
+    employmentTypes: ["REMOTE", "HYBRID"],
   };
 
   const saved = saveSearchSettings({
     skills: " Go, SQL, go, , Docker ",
     grade: "MIDDLE",
-    location: " Томск ",
-    employmentType: "HYBRID",
+    country: " Россия ",
+    city: " Томск ",
+    salaryMin: "120000",
+    employmentTypes: ["REMOTE", "HYBRID"],
   }, storage);
 
   assert.deepEqual(saved, expected);
@@ -27,13 +31,27 @@ test("saved settings survive reopening the profile", () => {
 test("cleared search filters stay empty after saving", () => {
   const storage = createMemoryStorage();
 
-  saveSearchSettings({ skills: " , ", grade: "", location: " ", employmentType: "" }, storage);
+  saveSearchSettings({skills: " , ", grade: "", country: "", city: " ", salaryMin: "", employmentTypes: []}, storage);
 
   assert.deepEqual(loadSearchSettings(storage), {
     skills: [],
     grade: "",
-    location: "",
-    employmentType: "",
+    country: "",
+    city: "",
+    salaryMin: null,
+    employmentTypes: [],
+  });
+});
+
+test("previously saved locations and formats stay available", () => {
+  const storage = createMemoryStorage();
+  storage.setItem("kiko.demo.search-settings", JSON.stringify({
+    skills: ["SQL"], grade: "MIDDLE", location: "Томск, Россия", employmentType: "HYBRID",
+  }));
+
+  assert.deepEqual(loadSearchSettings(storage), {
+    skills: ["SQL"], grade: "MIDDLE", country: "Россия", city: "Томск",
+    salaryMin: null, employmentTypes: ["HYBRID"],
   });
 });
 
