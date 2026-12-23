@@ -18,15 +18,15 @@ jobs:
   vk:
     - id: demo-vk
       mode: scheduler
-      params: {batch_size: 1}
+      params: {max_new: 5, max_seconds: 90, batch_size: 1}
   habr:
     - id: demo-habr
       mode: scheduler
-      params: {max_pages: 1, batch_size: 1}
+      params: {max_new: 5, max_seconds: 90, batch_size: 1}
   yandex:
     - id: demo-yandex
       mode: scheduler
-      params: {max_pages: 1, batch_size: 1}
+      params: {max_new: 5, max_seconds: 90, batch_size: 1}
   telegram:
     - id: telegram-configured-channels
       mode: scheduler

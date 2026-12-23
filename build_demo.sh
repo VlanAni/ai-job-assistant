@@ -7,6 +7,20 @@ integ() {
     docker compose -p kiko-telegram-demo -f compose.integration.yaml "$@"
 }
 
+# Stop existing processes before accessing Telegram session.
+integ --profile runners stop scheduler runner-telegram
+
+# Build Telegram runner first.
+integ --profile runners build runner-telegram
+
+# Authorize Telegram account interactively.
+integ --profile runners run \
+    --rm \
+    --no-deps \
+    --entrypoint /opt/parser-venv/bin/python \
+    --workdir /opt/parser \
+    runner-telegram -m src --login
+
 services="$(integ --profile runners config --services)"
 integ --profile runners build
 

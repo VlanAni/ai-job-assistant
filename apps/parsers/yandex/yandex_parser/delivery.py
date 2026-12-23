@@ -30,8 +30,8 @@ class Delivery:
             (self.destination, identifier),
         ).fetchone() is not None
 
-    def send(self, batch):
-        response = self.client.post("vacancies/batch", json={"vacancies": batch})
+    async def send(self, batch):
+        response = await self.client.post("vacancies/batch", json={"vacancies": batch})
         response.raise_for_status()
         if response.status_code != 200:
             raise ValueError(f"Unexpected backend status {response.status_code}")

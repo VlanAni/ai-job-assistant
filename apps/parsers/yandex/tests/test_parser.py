@@ -1,7 +1,9 @@
+import asyncio
 import json
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import jsonschema
@@ -74,14 +76,14 @@ class Service:
 @pytest.fixture
 def service(monkeypatch, tmp_path):
     server = Service()
-    original = httpx.Client
+    original = httpx.AsyncClient
 
     def client(**kwargs):
         handler = server.source if kwargs["base_url"] == ORIGIN else server.backend
         return original(**kwargs, transport=httpx.MockTransport(handler))
 
-    monkeypatch.setattr(cli.httpx, "Client", client)
-    monkeypatch.setattr(cli, "Source", lambda client: Source(client, pause=lambda seconds: None))
+    monkeypatch.setattr(cli.httpx, "AsyncClient", client)
+    monkeypatch.setattr(cli, "Source", lambda client: Source(client, delay=0))
     monkeypatch.setenv("BACKEND_URL", "http://backend.test/api/v1")
     monkeypatch.setenv("PARSER_API_KEY", "test-key")
     monkeypatch.setenv("PARSER_STATE_DB", str(tmp_path / "state.db"))
@@ -150,7 +152,7 @@ def test_multi_page_and_cursor_loop(service):
     assert cli.main(["dev", "--city", "moscow"]) == 1
     assert service.source_requests[-1].url.params["cursor"] == "second"
     assert service.source_requests[-1].url.params["cities"] == "moscow"
-    assert cli.main(["dev", "--max-pages", "1"]) == 0
+    assert cli.main(["dev", "--max-new", "1"]) == 0
 
 
 def test_one_bad_detail_does_not_hide_source_errors(service, capsys):
@@ -160,7 +162,8 @@ def test_one_bad_detail_does_not_hide_source_errors(service, capsys):
     summary = json.loads(capsys.readouterr().err)
     assert (summary["external"], summary["withdrawn"]) == (1, 1)
     service.list_status = 503
-    assert cli.main(["scheduler"]) == 1
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        assert cli.main(["scheduler"]) == 1
     assert not service.posts
 
 
@@ -230,9 +233,12 @@ def test_listing_traverses_cursor_to_end_and_preserves_repeated_values():
                 if len(requests) == 1 else {"results": [dict(ROW, id=15323)], "next": None})
         return httpx.Response(200, json=page)
 
-    with httpx.Client(base_url=ORIGIN, transport=httpx.MockTransport(fetch)) as client:
-        source = Source(client, pause=lambda _: None)
-        rows = list(source.listings([("cities", "moscow"), ("cities", "minsk")]))
+    async def read():
+        async with httpx.AsyncClient(base_url=ORIGIN, transport=httpx.MockTransport(fetch)) as client:
+            source = Source(client, delay=0)
+            return [row async for row in source.listings([("cities", "moscow"), ("cities", "minsk")])]
+
+    rows = asyncio.run(read())
     assert [r["id"] for r in rows] == [15322, 15323]
     assert requests[-1].url.params.get_list("cities") == ["moscow", "minsk"]
     assert requests[-1].url.params["cursor"] == "abc+123"

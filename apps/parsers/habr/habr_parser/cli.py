@@ -37,7 +37,8 @@ def options(argv=None):
     common.add_argument("--remote", action="store_true")
     common.add_argument("--has-accreditation", action="store_true")
     common.add_argument("--batch-size", type=positive)
-    common.add_argument("--max-pages", type=positive, help="Limit listing pages per pass")
+    common.add_argument("--max-seconds", type=positive, help="Time budget in seconds per pass")
+    common.add_argument("--max-new", type=positive, help="Maximum new valid vacancies per pass")
     dev = modes.add_parser("dev", parents=[common], help="Write one pass to stdout or a file")
     dev.add_argument("--output", default="-", metavar="FILE")
     dev.add_argument("--list-filters", action="store_true",
@@ -61,9 +62,18 @@ def options(argv=None):
 async def collect(args, site, sink, state=None):
     parser = HabrParser(site, sink, args.batch_size, state=state)
     result_file = os.getenv("KIKO_RUN_RESULT_FILE") if args.mode == "scheduler" else None
+    budget = asyncio.timeout(args.max_seconds)
     try:
-        query = await build_query(site, args)
-        stats = await parser.run(query=query, max_pages=args.max_pages)
+        async with budget:
+            query = await build_query(site, args)
+            stats = await parser.run(query=query, max_new=args.max_new)
+    except TimeoutError:
+        if not budget.expired():
+            raise
+        print("max_seconds reached, returning partial results", file=sys.stderr)
+        async with asyncio.timeout(10):
+            await parser.flush()
+        return 124
     finally:
         if result_file:
             Path(result_file).write_text(
@@ -79,11 +89,12 @@ async def collect(args, site, sink, state=None):
 
 async def preview(args, site, stream):
     if args.list_filters:
-        catalog = {"specialties": await site.specialties(), "qualifications": GRADES,
-                   "employment_types": EMPLOYMENT}
-        for field, terms in (("skills", args.skill), ("locations", args.location)):
-            catalog[field] = {term: await site.suggestions(field, term) for term in terms}
-        print(json.dumps(catalog, ensure_ascii=False), file=stream)
+        async with asyncio.timeout(args.max_seconds):
+            catalog = {"specialties": await site.specialties(), "qualifications": GRADES,
+                       "employment_types": EMPLOYMENT}
+            for field, terms in (("skills", args.skill), ("locations", args.location)):
+                catalog[field] = {term: await site.suggestions(field, term) for term in terms}
+            print(json.dumps(catalog, ensure_ascii=False), file=stream)
         return 0
     return await collect(args, site, VacancySink(preview=stream))
 
@@ -110,7 +121,7 @@ async def run(args):
         try:
             with stream:
                 status = await preview(args, site, stream)
-            if status == 0:
+            if status == 0 or (status == 124 and temporary.stat().st_size):
                 temporary.replace(target)
             return status
         finally:

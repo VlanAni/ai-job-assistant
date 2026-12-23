@@ -244,7 +244,7 @@ class ParserTest(unittest.TestCase):
         request, = self.posts
         self.assertEqual([v["external_id"] for v in json.loads(request.content)["vacancies"]], ["101", "202"])
         self.assertEqual(sum(r.url.path.endswith("/locations") for r in self.calls), 1)
-        code, out, err = self.invoke("dev", "--max-pages", "1")
+        code, out, err = self.invoke("dev", "--max-new", "1")
         self.assertEqual(code, 0, err)
         self.assertEqual(json.loads(out)["external_id"], "101")
 

@@ -1,0 +1,2 @@
+[console_scripts]
+habr-parser = habr_parser.cli:main

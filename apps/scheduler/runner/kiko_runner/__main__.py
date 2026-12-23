@@ -41,7 +41,8 @@ def main(argv: list[str] | None = None) -> None:
 
     execute = ProcessExecutor(parser_root, python, args.timeout_seconds)
     uvicorn.run(
-        create_app(args.parser, execute), host=args.host, port=args.port, workers=1
+        create_app(args.parser, execute, timeout_seconds=args.timeout_seconds),
+        host=args.host, port=args.port, workers=1
     )
 
 

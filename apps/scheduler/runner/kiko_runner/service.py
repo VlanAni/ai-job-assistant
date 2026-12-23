@@ -13,6 +13,8 @@ from .adapters import PARSER_NAMES, InvalidParams, parser_arguments
 from .models import RunMode, RunOutcome, RunRequest, RunResponse, Status
 
 HISTORY_LIMIT = 256
+# Leave time for one final POST (10s), interpreter startup and report I/O.
+REPORT_RESERVE_SECONDS = 15
 log = logging.getLogger(__name__)
 
 
@@ -117,7 +119,9 @@ class _Runs:
             self.active = None
 
 
-def create_app(parser: str, execute: Executor) -> FastAPI:
+def create_app(
+    parser: str, execute: Executor, *, timeout_seconds: int = 1800
+) -> FastAPI:
     if parser not in PARSER_NAMES:
         raise ValueError(f"unknown parser: {parser}")
 
@@ -134,6 +138,11 @@ def create_app(parser: str, execute: Executor) -> FastAPI:
 
     @app.post("/v1/runs", status_code=202, responses={200: {"model": RunResponse}})
     async def start_run(request: RunRequest, response: Response) -> RunResponse:
+        seconds = request.params.get("max_seconds")
+        if type(seconds) is int and seconds + REPORT_RESERVE_SECONDS > timeout_seconds:
+            raise HTTPException(
+                422, f"max_seconds must leave {REPORT_RESERVE_SECONDS} seconds before the runner timeout"
+            )
         run, created = runs.start(request)
         if not created:
             response.status_code = 200

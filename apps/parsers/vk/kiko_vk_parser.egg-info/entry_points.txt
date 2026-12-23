@@ -1,0 +1,2 @@
+[console_scripts]
+vk-parser = vk_parser.__main__:main

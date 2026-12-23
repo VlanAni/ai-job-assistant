@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import json
 import os
 import signal
@@ -29,7 +30,8 @@ def options(argv=None):
         common.add_argument(f"--{flag}", dest=field, action="append", metavar="LABEL_OR_CODE")
     common.add_argument("--text", help="Full-text query")
     common.add_argument("--fast-track", action="store_true")
-    common.add_argument("--max-pages", type=positive, help="Stop after this many listing pages")
+    common.add_argument("--max-seconds", type=positive, help="Time budget in seconds per pass")
+    common.add_argument("--max-new", type=positive, help="Maximum new valid vacancies per pass")
     commands = cli.add_subparsers(dest="mode", required=True)
     dev = commands.add_parser("dev", parents=[common], help="Preview one pass as JSON Lines")
     dev.add_argument("--output", default="-", help="UTF-8 output file, or - for stdout")
@@ -45,25 +47,30 @@ def options(argv=None):
     return args
 
 
-def preview(args, source, stream):
+async def preview(args, source, stream):
     if args.list_filters:
-        print(json.dumps(source.catalog(), ensure_ascii=False, indent=2), file=stream)
-    else:
-        collect(args, source, stream=stream)
+        async with asyncio.timeout(args.max_seconds):
+            print(json.dumps(await source.catalog(), ensure_ascii=False, indent=2), file=stream)
+        return 0
+    return await collect(args, source, stream=stream)
 
 
-def run_once(args):
-    with httpx.Client(base_url=ORIGIN, timeout=30, headers={"User-Agent": "Kiko-Yandex-Parser/0.1"}) as client:
+async def run_once(args):
+    async with httpx.AsyncClient(
+        base_url=ORIGIN, timeout=30, headers={"User-Agent": "Kiko-Yandex-Parser/0.1"}
+    ) as client:
         source = Source(client)
         if args.mode != "dev":
             state_home = Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state")
             path = os.getenv("PARSER_STATE_DB") or state_home / "kiko/yandex.sqlite3"
-            with httpx.Client(base_url=os.environ["BACKEND_URL"].rstrip("/") + "/", timeout=30,
-                              headers={"X-Parser-Api-Key": os.environ["PARSER_API_KEY"]}) as backend:
+            async with httpx.AsyncClient(
+                base_url=os.environ["BACKEND_URL"].rstrip("/") + "/", timeout=30,
+                headers={"X-Parser-Api-Key": os.environ["PARSER_API_KEY"]},
+            ) as backend:
                 with Delivery.open(backend, path) as delivery:
                     result_file = os.getenv("KIKO_RUN_RESULT_FILE") if args.mode in ("scheduler", "sheduler") else None
                     try:
-                        collect(args, source, delivery=delivery)
+                        return await collect(args, source, delivery=delivery)
                     finally:
                         if result_file:
                             Path(result_file).write_text(
@@ -71,15 +78,17 @@ def run_once(args):
                                 encoding="utf-8",
                             )
         elif args.output == "-":
-            preview(args, source, sys.stdout)
+            return await preview(args, source, sys.stdout)
         else:
             target = Path(args.output)
             temp = NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False)
             path = Path(temp.name)
             try:
                 with temp:
-                    preview(args, source, temp)
-                path.replace(target)
+                    status = await preview(args, source, temp)
+                if status == 0 or (status == 124 and path.stat().st_size):
+                    path.replace(target)
+                return status
             finally:
                 path.unlink(missing_ok=True)
 
@@ -88,13 +97,14 @@ def main(argv=None):
     args = options(argv)
     while True:
         try:
-            run_once(args)
+            status = asyncio.run(run_once(args))
         except (httpx.HTTPError, OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
             print(f"Yandex parser failed: {exc}", file=sys.stderr)
             if args.mode != "periodic":
                 return 1
-        if args.mode != "periodic":
-            return 0
+        else:
+            if args.mode != "periodic":
+                return status
         time.sleep(args.interval_seconds)
 
 

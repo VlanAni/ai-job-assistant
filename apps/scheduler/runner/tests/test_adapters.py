@@ -78,7 +78,7 @@ def test_dev_output_cannot_be_overridden():
                 "remote": True,
                 "has_accreditation": False,
                 "batch_size": 25,
-                "max_pages": 2,
+                "max_new": 2,
             },
             (
                 "--specialty=Frontend",
@@ -89,7 +89,7 @@ def test_dev_output_cannot_be_overridden():
                 "--employment-type=part_time",
                 "--remote",
                 "--batch-size=25",
-                "--max-pages=2",
+                "--max-new=2",
             ),
         ),
         (
@@ -105,7 +105,7 @@ def test_dev_output_cannot_be_overridden():
                 "employment_type": "intern",
                 "text": "-full stack",
                 "fast_track": True,
-                "max_pages": 1,
+                "max_new": 1,
                 "batch_size": 10,
             },
             (
@@ -120,7 +120,7 @@ def test_dev_output_cannot_be_overridden():
                 "--employment-type=intern",
                 "--text=-full stack",
                 "--fast-track",
-                "--max-pages=1",
+                "--max-new=1",
                 "--batch-size=10",
             ),
         ),
@@ -164,3 +164,17 @@ def test_scheduler_arguments(parser, params, expected):
 def test_rejects_invalid_scheduler_arguments(parser, params, expected):
     with pytest.raises(InvalidParams, match=expected):
         parser_arguments(parser, params)
+
+
+@pytest.mark.parametrize("parser", ["vk", "habr", "yandex"])
+@pytest.mark.parametrize("key", ["max_seconds", "max_new"])
+def test_pass_limits_are_positive_integers(parser, key):
+    for value in (0, -1, True, None, "1", 1.5):
+        with pytest.raises(InvalidParams, match="positive integer"):
+            parser_arguments(parser, {key: value})
+
+@pytest.mark.parametrize("parser", ["vk", "habr", "yandex"])
+def test_new_limit_cli_and_removed_page_limit(parser):
+    assert parser_arguments(parser, {"max_new": 3})[-1] == "--max-new=3"
+    with pytest.raises(InvalidParams, match="unsupported parameter"):
+        parser_arguments(parser, {"max_pages": 1})
