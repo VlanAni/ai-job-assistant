@@ -1,6 +1,7 @@
 name: kiko-integration
 
 x-runner-defaults: &runner-defaults
+  profiles: [runners]
   networks: [scheduler_runners, parser_backend]
   healthcheck:
     test:
@@ -101,16 +102,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-      runner-telegram:
-        condition: service_healthy
-      runner-web3career:
-        condition: service_healthy
-      runner-vk:
-        condition: service_healthy
-      runner-habr:
-        condition: service_healthy
-      runner-yandex:
-        condition: service_healthy
 
   runner-telegram:
     <<: *runner-defaults
@@ -183,6 +174,19 @@ services:
     volumes:
       - yandex_state:/var/lib/kiko
 
+  runner-hirify:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: hirify
+    environment:
+      <<: *parser-env
+      HIRIFY_BASE_URL:
+      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
+    volumes:
+      - hirify_state:/var/lib/kiko
+
 networks:
   scheduler_runners:
     driver: bridge
@@ -199,4 +203,5 @@ volumes:
   web3career-state:
   yandex_state:
   vk_state:
-  habr_state: 
+  habr_state:
+  hirify_state:
