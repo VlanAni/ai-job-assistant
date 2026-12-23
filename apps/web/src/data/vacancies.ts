@@ -13,9 +13,10 @@ export interface VacancyDisplay {
 
 export interface Vacancy extends VacancyDisplay {
   readonly sourceUrl: string;
+  readonly location: {readonly text: string; readonly city?: string; readonly country?: string};
   readonly skills: readonly string[];
   readonly grade: Exclude<SearchSettings["grade"], "">;
-  readonly employmentType: Exclude<SearchSettings["employmentType"], "">;
+  readonly employmentType: SearchSettings["employmentTypes"][number];
 }
 
 const demoVacancies: readonly Vacancy[] = [
@@ -38,7 +39,7 @@ const demoVacancies: readonly Vacancy[] = [
     company: "JetBrains",
     source: "HH.ru",
     sourceUrl: "https://hh.ru/search/vacancy?text=QA",
-    location: {text: "Новосибирск"},
+    location: {text: "Новосибирск", city: "Новосибирск", country: "Россия"},
     salary: "от 45 000 ₽ в месяц",
     description: "Проверять новые функции, описывать ошибки и обновлять чек-листы",
     skills: ["QA", "Тестирование", "Postman"],

@@ -3,6 +3,11 @@
   gap: 1.3125rem;
 }
 
+.vacancy-page-heading {
+  display: grid;
+  gap: 0.375rem;
+}
+
 .vacancy-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
@@ -18,18 +23,18 @@
   border-bottom: 1px solid var(--line);
 }
 
-.vacancy-tabs {
-  gap: 0 1.1875rem;
-}
-
 .vacancy-filter {
-  margin-left: auto;
-  padding-block: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  color: var(--muted);
   font-size: 0.8125rem;
 }
 
 .vacancy-filter select {
-  min-height: 2rem;
+  min-height: 2.75rem;
   max-width: 100%;
   padding: 0.3125rem 0.375rem;
   border: 1px solid var(--control-line);
@@ -86,7 +91,7 @@
 }
 
 .vacancy-meta,
-.vacancy-salary,
+.vacancy-intro,
 .vacancy-flags {
   grid-column: 1 / -1;
   font-size: 0.8125rem;
@@ -97,15 +102,23 @@
   color: var(--muted);
 }
 
-.vacancy-pagination,
+.vacancy-intro {
+  margin-top: 0.375rem;
+}
+
+.vacancy-flags {
+  margin-top: 0.25rem;
+}
+
 .vacancy-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
-.vacancy-pagination {
-  margin-top: 1rem;
+.vacancy-empty {
+  margin-top: 0.75rem;
 }
 
 .vacancy-status:empty {
@@ -137,33 +150,74 @@
   font-weight: 620;
 }
 
+.vacancy-detail .vacancy-detail-intro {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
 .vacancy-match {
+  display: grid;
+  gap: 0.75rem;
   margin-top: 1.1875rem;
   padding: 0.125rem 0 0.125rem 0.75rem;
   border-left: 2px solid var(--accent);
   font-size: 0.875rem;
 }
 
-.vacancy-match strong {
+.vacancy-match-score strong {
   color: var(--accent);
   font-weight: 650;
 }
 
-.vacancy-detail .vacancy-match p {
+.vacancy-match h3,
+.vacancy-letter label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.vacancy-detail .vacancy-match section p {
   margin-top: 0.25rem;
   color: var(--muted);
 }
 
-.vacancy-detail .vacancy-about {
-  margin-top: 1.1875rem;
-  padding-top: 0.9375rem;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
 .vacancy-detail .vacancy-actions {
   margin-top: 1.125rem;
+}
+
+.vacancy-letter {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--line);
+}
+
+.vacancy-letter .button {
+  text-align: left;
+}
+
+.vacancy-letter textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 10rem;
+  resize: vertical;
+  padding: 0.75rem;
+  border: 1px solid var(--control-line);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.vacancy-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  color: var(--accent);
+  font-size: 0.875rem;
 }
 
 .vacancy-back {
@@ -184,10 +238,6 @@
 
   .vacancy-workspace {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .vacancy-tabs {
-    gap: 0 0.75rem;
   }
 
   .vacancy-detail {

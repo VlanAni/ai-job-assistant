@@ -304,6 +304,67 @@ h1 {
   letter-spacing: -0.05em;
 }
 
+.telegram-login-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: #e8f0f5;
+  color: #17212b;
+}
+
+.telegram-login-card {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 25rem);
+  gap: 1rem;
+  padding: 2rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  text-align: center;
+}
+
+.telegram-login-card h1, .telegram-login-card p {
+  margin: 0;
+}
+
+.telegram-login-card h1 { font-size: 1.4rem; }
+.telegram-login-card p { color: #607181; font-size: 0.9rem; }
+.telegram-login-icon, .telegram-login-avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #248bca;
+  color: white;
+}
+.telegram-login-icon { width: 4rem; height: 4rem; }
+.telegram-login-card .telegram-login-caption { color: #248bca; font-size: 0.8rem; }
+.telegram-login-account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #dce5eb;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+.telegram-login-avatar { width: 2.75rem; height: 2.75rem; flex-shrink: 0; }
+.telegram-login-account div { display: grid; gap: 0.2rem; }
+.telegram-login-account div span { color: #607181; font-size: 0.85rem; }
+.telegram-login-card form { width: 100%; }
+.telegram-login-confirm {
+  width: 100%;
+  padding: 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #248bca;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.telegram-login-back { color: #248bca; font-size: 0.9rem; }
+
 @media (max-width: 680px) {
   .header-content {
     min-height: 3.5rem;

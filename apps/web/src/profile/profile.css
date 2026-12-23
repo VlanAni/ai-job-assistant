@@ -39,6 +39,12 @@
   color: var(--error);
 }
 
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .resume-picker {
   position: relative;
   justify-self: start;
@@ -58,6 +64,67 @@
   outline-offset: 2px;
 }
 
+.resume-preview {
+  width: min(52rem, calc(100% - 1.5rem));
+  max-width: none;
+  max-height: calc(100% - 1.5rem);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.resume-preview::backdrop {
+  background: rgb(16 19 29 / 65%);
+}
+
+.resume-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.resume-preview-header h2,
+.resume-preview-header p {
+  margin: 0;
+}
+
+.resume-preview-header h2 {
+  font-size: 1.125rem;
+}
+
+.resume-preview-document {
+  display: block;
+  width: 100%;
+  height: min(68dvh, 46rem);
+  border-block: 1px solid var(--line);
+  background: var(--page);
+}
+
+.resume-preview-scan {
+  overflow: auto;
+  padding: clamp(0.5rem, 3vw, 1.25rem);
+}
+
+.resume-preview-scan img {
+  display: block;
+  width: min(100%, 35rem);
+  margin-inline: auto;
+}
+
+.resume-preview-document p,
+.resume-preview-footer {
+  padding: 0 1rem;
+}
+
+.resume-preview-footer {
+  padding-block: 0.625rem;
+  font-size: 0.875rem;
+}
+
 .settings-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -69,10 +136,33 @@
   gap: 0.3125rem;
 }
 
-.settings-field span {
+.settings-field span,
+.settings-field > label,
+.settings-formats legend {
   color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.2;
+}
+
+.skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.skill-chip {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--control-line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.skill-chip.selected {
+  border-color: var(--accent);
 }
 
 .settings-field input,
@@ -87,6 +177,31 @@
   font: inherit;
   font-size: 0.9375rem;
   line-height: 1.2;
+}
+
+.settings-formats {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.settings-formats legend {
+  padding: 0;
+  margin-bottom: 0.3125rem;
+}
+
+.settings-formats div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.settings-formats label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
 }
 
 .settings-actions {

@@ -45,7 +45,10 @@ test("saved vacancies remain counted when preferences give an empty recommendati
   const storage = createMemoryStorage();
   selectResume({name: "resume.pdf", size: 128, type: "application/pdf"}, storage);
   setVacancyFavorite(recommendation, true, storage);
-  saveSearchSettings({skills: "Swift", grade: "JUNIOR", location: "Новосибирск", employmentType: "REMOTE"}, storage);
+  saveSearchSettings({
+    skills: "Swift", grade: "JUNIOR", country: "Россия", city: "Новосибирск",
+    salaryMin: "", employmentTypes: ["REMOTE"],
+  }, storage);
 
   assert.deepEqual(await getSearchStatistics(storage), {recommendations: 0, viewed: 0, favorites: 1});
 });

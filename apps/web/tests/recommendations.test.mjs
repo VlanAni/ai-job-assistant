@@ -31,7 +31,10 @@ test("matching demo vacancies show their score and matching settings", async () 
 test("saving different skills and preferences changes the list", async () => {
   const storage = createMemoryStorage();
   selectResume(resume, storage);
-  saveSearchSettings({skills: "qa", grade: "INTERN", location: "новосибирск", employmentType: "OFFICE"}, storage);
+  saveSearchSettings({
+    skills: "qa", grade: "INTERN", country: "Россия", city: "новосибирск",
+    salaryMin: "", employmentTypes: ["OFFICE", "HYBRID"],
+  }, storage);
 
   const items = await listRecommendations(storage);
 
@@ -41,7 +44,10 @@ test("saving different skills and preferences changes the list", async () => {
 test("a profile with unrelated skills has no recommendations", async () => {
   const storage = createMemoryStorage();
   selectResume(resume, storage);
-  saveSearchSettings({skills: "Swift", grade: "JUNIOR", location: "Новосибирск", employmentType: "REMOTE"}, storage);
+  saveSearchSettings({
+    skills: "Swift", grade: "JUNIOR", country: "Россия", city: "Новосибирск",
+    salaryMin: "", employmentTypes: ["REMOTE"],
+  }, storage);
 
   assert.deepEqual(await listRecommendations(storage), []);
 });

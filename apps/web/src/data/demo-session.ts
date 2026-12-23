@@ -10,6 +10,14 @@ export function signInDemoUser(storage: DemoStorage = demoStorage): void {
   storage.setItem(sessionKey, "true");
 }
 
-export function getDemoDestination(next: string | null): "/profile" | "/vacancies" {
-  return next === "profile" ? "/profile" : "/vacancies";
+export function signOutDemoUser(storage: DemoStorage = demoStorage): void {
+  storage.setItem(sessionKey, "false");
+}
+
+export function getDemoDestination(next: string | null): string {
+  if (next === "profile") {
+    return "/profile";
+  }
+
+  return next && /^\/vacancies(?:\/[0-9a-f-]{36})?(?:\?.*)?$/i.test(next) ? next : "/vacancies";
 }
