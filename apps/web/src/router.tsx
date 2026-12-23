@@ -56,12 +56,11 @@ const vacanciesError = <VacancyLoadError />;
 export const router = createBrowserRouter([
   {
     index: true,
-    loader: () => replace(isDemoSignedIn() ? pages.vacancies.path : "/login"),
+    loader: () => replace("/login"),
     hydrateFallbackElement: cabinetLoading,
   },
   {
     path: "/login",
-    loader: ({ request }) => (isDemoSignedIn() ? replace(signInDestination(request)) : null),
     action: ({request}) => {
       initializeDemoProfile();
       signInDemoUser();
