@@ -1,7 +1,16 @@
 import type {VacancyDisplay} from "./vacancies.ts";
 
+export interface PublicVacancy extends VacancyDisplay {
+  readonly location: {readonly text: string; readonly city: string; readonly country: string};
+  readonly grade: string;
+  readonly employmentTypes: readonly string[];
+  readonly salaryFrom: number | null;
+  readonly salaryTo: number | null;
+  readonly salaryCurrency: string;
+}
+
 export interface PublicVacancyPage {
-  readonly items: readonly VacancyDisplay[];
+  readonly items: readonly PublicVacancy[];
   readonly limit: number;
   readonly offset: number;
   readonly hasNext: boolean;
@@ -57,7 +66,7 @@ function salaryLabel(value: unknown): string {
   return to ? ["до", to, unit].filter(Boolean).join(" ") : "";
 }
 
-function mapVacancy(value: unknown): VacancyDisplay {
+function mapVacancy(value: unknown): PublicVacancy {
   const record = recordOf(value);
   const id = textOf(record.id);
   const title = textOf(record.title);
@@ -67,14 +76,25 @@ function mapVacancy(value: unknown): VacancyDisplay {
   }
 
   const location = recordOf(record.location);
-  const locationText = textOf(location.text) || [textOf(location.city), textOf(location.country)].filter(Boolean).join(", ");
+  const city = textOf(location.city);
+  const country = textOf(location.country);
+  const locationText = textOf(location.text) || [city, country].filter(Boolean).join(", ");
+  const salary = recordOf(record.salary);
+  const employmentTypes = Array.isArray(record.employment_types)
+    ? record.employment_types.map(textOf).filter(Boolean).map((type) => type.toUpperCase())
+    : [];
   return {
     id,
     title,
     source,
     company: textOf(record.company),
-    location: {text: locationText},
+    location: {text: locationText, city, country},
+    grade: textOf(record.grade).toUpperCase(),
+    employmentTypes,
     salary: salaryLabel(record.salary),
+    salaryFrom: isCount(salary.from) ? salary.from : null,
+    salaryTo: isCount(salary.to) ? salary.to : null,
+    salaryCurrency: textOf(salary.currency).toUpperCase(),
     description: textOf(record.description),
     sourceUrl: readWebUrl(record.url)?.href ?? null,
   };
@@ -130,7 +150,7 @@ export function createPublicVacancyApi(
         : pageOffset + pageLimit < total;
       return {items: items.slice(0, pageLimit).map(mapVacancy), limit: pageLimit, offset: pageOffset, hasNext};
     },
-    async get(id: string | undefined, signal?: AbortSignal): Promise<VacancyDisplay | null> {
+    async get(id: string | undefined, signal?: AbortSignal): Promise<PublicVacancy | null> {
       if (!id || !vacancyIdPattern.test(id)) {
         return null;
       }

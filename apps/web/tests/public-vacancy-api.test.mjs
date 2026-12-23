@@ -40,6 +40,10 @@ test("the public catalog uses the API prefix and the requested page", async () =
   assert.equal(page.items[0].location.text, "Новосибирск, Россия");
   assert.equal(page.items[0].salary.replace(/\s/g, " "), "от 100 000 ₽");
   assert.equal(page.items[0].company, "");
+  assert.deepEqual(page.items[0].location, {text: "Новосибирск, Россия", city: "Новосибирск", country: "Россия"});
+  assert.equal(page.items[0].salaryFrom, 100000);
+  assert.equal(page.items[0].salaryTo, null);
+  assert.equal(page.items[0].salaryCurrency, "RUB");
 });
 
 test("a relative API prefix uses the frontend origin", async () => {
@@ -98,6 +102,23 @@ test("a vacancy card reads the actual Go fields by UUID without credentials", as
   assert.equal(card.sourceUrl, "https://hh.ru/vacancy/12345678");
   assert.equal(card.location.text, "");
   assert.equal(card.salary, "");
+});
+
+test("vacancy filter fields are normalized from the actual Go response", async () => {
+  const api = createPublicVacancyApi(baseUrl, async () => Response.json({
+    ...vacancy,
+    grade: "junior",
+    employment_types: ["remote", "OFFICE", null],
+    salary: {text: "Договорная", from: null, to: 150000, currency: "rub"},
+  }));
+
+  const card = await api.get(firstId);
+  assert.equal(card.grade, "JUNIOR");
+  assert.deepEqual(card.employmentTypes, ["REMOTE", "OFFICE"]);
+  assert.equal(card.salary, "Договорная");
+  assert.equal(card.salaryFrom, null);
+  assert.equal(card.salaryTo, 150000);
+  assert.equal(card.salaryCurrency, "RUB");
 });
 
 test("an invalid UUID is rejected locally and a missing record returns null", async () => {
