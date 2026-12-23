@@ -50,6 +50,39 @@
   list-style: none;
 }
 
+.vacancy-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.vacancy-section-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.vacancy-section-heading .vacancy-source {
+  min-height: 0;
+  padding: 0;
+}
+
+.public-vacancies {
+  margin-top: 1.75rem;
+}
+
+.public-vacancies > .cabinet-note {
+  padding: 0.75rem 0;
+}
+
+.vacancy-pagination {
+  margin-top: 0.75rem;
+}
+
 .vacancy-preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
