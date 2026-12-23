@@ -70,6 +70,10 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: cabinetLoading,
   },
   {
+    path: "/demo/telegram-login",
+    element: <SignInPage confirming />,
+  },
+  {
     element: <AppLayout />,
     children: [
       {
