@@ -137,10 +137,32 @@
 }
 
 .settings-field span,
+.settings-field > label,
 .settings-formats legend {
   color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.2;
+}
+
+.skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.skill-chip {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--control-line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.skill-chip.selected {
+  border-color: var(--accent);
 }
 
 .settings-field input,

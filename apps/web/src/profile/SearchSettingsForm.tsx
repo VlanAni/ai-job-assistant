@@ -9,6 +9,13 @@ import {
   type SearchSettingsDraft,
 } from "../data/search-settings";
 
+const skillOptions = [
+  "Python", "SQL", "JavaScript", "Git", "React", "TypeScript", "Docker",
+  "PostgreSQL", "Java", "HTML", "CSS", "Linux", "Go", "C++", "C#",
+  "Node.js", "FastAPI", "Django", "Kubernetes", "Тестирование", "QA",
+  "Figma", "Анализ данных", "Excel", "Postman", "REST API",
+];
+
 function toDraft(settings: SearchSettings): SearchSettingsDraft {
   return {...settings, skills: settings.skills.join(", "), salaryMin: settings.salaryMin?.toString() ?? ""};
 }
@@ -16,6 +23,12 @@ function toDraft(settings: SearchSettings): SearchSettingsDraft {
 export function SearchSettingsForm() {
   const [draft, setDraft] = useState(() => toDraft(loadSearchSettings()));
   const [saved, setSaved] = useState(false);
+  const [skillQuery, setSkillQuery] = useState("");
+  const selectedSkills = draft.skills.split(",").map((skill) => skill.trim()).filter(Boolean);
+  const suggestedSkills = skillOptions.filter((skill) =>
+    skill.toLowerCase().includes(skillQuery.trim().toLowerCase()) &&
+    !selectedSkills.some((selected) => selected.toLowerCase() === skill.toLowerCase()),
+  ).slice(0, 8);
 
   function updateDraft<Field extends keyof SearchSettingsDraft>(field: Field, value: SearchSettingsDraft[Field]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -32,15 +45,6 @@ export function SearchSettingsForm() {
     <form className="profile-card" aria-labelledby="settings-heading" onSubmit={handleSave}>
       <h2 id="settings-heading">Настройки поиска</h2>
       <div className="settings-fields">
-        <label className="settings-field">
-          <span>Навыки</span>
-          <input
-            name="skills"
-            placeholder="Например, Python, SQL"
-            value={draft.skills}
-            onChange={(event) => updateDraft("skills", event.target.value)}
-          />
-        </label>
         <label className="settings-field">
           <span>Грейд</span>
           <select
@@ -86,6 +90,37 @@ export function SearchSettingsForm() {
             onChange={(event) => updateDraft("salaryMin", event.target.value)}
           />
         </label>
+      </div>
+      <div className="settings-field">
+        <label htmlFor="skill-search">Навыки</label>
+        <input
+          id="skill-search"
+          placeholder="Найти навык"
+          value={skillQuery}
+          onChange={(event) => setSkillQuery(event.target.value)}
+        />
+        <div className="skill-list" aria-label="Выбранные навыки">
+          {selectedSkills.map((skill) => (
+            <button type="button" className="skill-chip selected" key={skill}
+              onClick={() => updateDraft("skills", selectedSkills.filter((item) => item !== skill).join(", "))}
+              aria-label={`Удалить ${skill}`}>
+              {skill} ×
+            </button>
+          ))}
+        </div>
+        <span>{skillQuery ? "Результаты поиска" : "Популярные навыки"}</span>
+        <div className="skill-list">
+          {suggestedSkills.map((skill) => (
+            <button type="button" className="skill-chip" key={skill}
+              onClick={() => {
+                updateDraft("skills", [...selectedSkills, skill].join(", "));
+                setSkillQuery("");
+              }}>
+              + {skill}
+            </button>
+          ))}
+          {suggestedSkills.length === 0 && <span>Навыки не найдены</span>}
+        </div>
       </div>
       <fieldset className="settings-formats">
         <legend>Формат работы</legend>

@@ -304,6 +304,21 @@ h1 {
   letter-spacing: -0.05em;
 }
 
+.telegram-demo {
+  display: grid;
+  justify-items: start;
+  gap: 0.875rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5625rem;
+  background: var(--surface);
+}
+
+.telegram-demo h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
 @media (max-width: 680px) {
   .header-content {
     min-height: 3.5rem;
