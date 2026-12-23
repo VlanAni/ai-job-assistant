@@ -16,6 +16,16 @@ const skillOptions = [
   "Figma", "Анализ данных", "Excel", "Postman", "REST API",
 ];
 
+const locations: Record<string, readonly string[]> = {
+  "Россия": ["Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань", "Нижний Новгород", "Томск", "Краснодар", "Самара", "Уфа"],
+  "Казахстан": ["Алматы", "Астана", "Шымкент", "Караганда"],
+  "Беларусь": ["Минск", "Брест", "Гомель", "Гродно", "Витебск"],
+  "Армения": ["Ереван", "Гюмри"],
+  "Грузия": ["Тбилиси", "Батуми", "Кутаиси"],
+  "Узбекистан": ["Ташкент", "Самарканд"],
+  "Кыргызстан": ["Бишкек", "Ош"],
+};
+
 function toDraft(settings: SearchSettings): SearchSettingsDraft {
   return {...settings, skills: settings.skills.join(", "), salaryMin: settings.salaryMin?.toString() ?? ""};
 }
@@ -62,19 +72,32 @@ export function SearchSettingsForm() {
           <span>Страна</span>
           <input
             name="country"
+            list="country-options"
             placeholder="Например, Россия"
             value={draft.country}
-            onChange={(event) => updateDraft("country", event.target.value)}
+            onChange={(event) => {
+              const country = event.target.value;
+              setDraft((current) => ({...current, country, city: country === current.country ? current.city : ""}));
+              setSaved(false);
+            }}
           />
+          <datalist id="country-options">
+            {Object.keys(locations).map((country) => <option key={country} value={country} />)}
+          </datalist>
         </label>
         <label className="settings-field">
           <span>Город</span>
           <input
             name="city"
+            list="city-options"
             placeholder="Например, Новосибирск"
             value={draft.city}
             onChange={(event) => updateDraft("city", event.target.value)}
           />
+          <datalist id="city-options">
+            {(Object.entries(locations).find(([country]) => country.toLowerCase() === draft.country.trim().toLowerCase())?.[1] ?? [])
+              .map((city) => <option key={city} value={city} />)}
+          </datalist>
         </label>
         <label className="settings-field">
           <span>Зарплата от, ₽ в месяц</span>

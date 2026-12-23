@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { Link } from "react-router";
+import {Link, useNavigate} from "react-router";
 
+import {signOutDemoUser} from "../data/demo-session";
 import { loadResume, loadResumeDocument, selectResume } from "../data/resume";
 import { getRecommendationsPath } from "../vacancies/vacancy-navigation";
 import { SearchSettingsForm } from "./SearchSettingsForm";
@@ -12,6 +13,7 @@ const resumeErrors = {
 };
 
 export function ProfilePage() {
+  const navigate = useNavigate();
   const [resume, setResume] = useState(loadResume);
   const [error, setError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -82,6 +84,12 @@ export function ProfilePage() {
           Посмотреть рекомендации
         </Link>
       )}
+      <button type="button" className="button button-secondary profile-recommendations" onClick={() => {
+        signOutDemoUser();
+        void navigate("/login", {replace: true});
+      }}>
+        Выйти из аккаунта
+      </button>
       {resumeDocument?.format === "pdf" && (
         <dialog
           ref={previewDialog}

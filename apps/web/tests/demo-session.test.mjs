@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { signInDemoUser, isDemoSignedIn, getDemoDestination } from "../src/data/demo-session.ts";
+import {signInDemoUser, signOutDemoUser, isDemoSignedIn, getDemoDestination} from "../src/data/demo-session.ts";
 import { createDemoStorage } from "../src/data/demo-storage.ts";
 import { createMemoryStorage } from "./helpers/memory-storage.mjs";
 
@@ -20,6 +20,16 @@ test("demo sign-in works for the open page when browser storage is blocked", () 
   });
 
   assert.equal(isDemoSignedIn(storage), false);
+  signInDemoUser(storage);
+  assert.equal(isDemoSignedIn(storage), true);
+});
+
+test("signing out ends the demo session and permits signing in again", () => {
+  const browserStorage = createMemoryStorage();
+  const storage = createDemoStorage(() => browserStorage);
+  signInDemoUser(storage);
+  signOutDemoUser(storage);
+  assert.equal(isDemoSignedIn(createDemoStorage(() => browserStorage)), false);
   signInDemoUser(storage);
   assert.equal(isDemoSignedIn(storage), true);
 });

@@ -10,6 +10,10 @@ export function signInDemoUser(storage: DemoStorage = demoStorage): void {
   storage.setItem(sessionKey, "true");
 }
 
+export function signOutDemoUser(storage: DemoStorage = demoStorage): void {
+  storage.setItem(sessionKey, "false");
+}
+
 export function getDemoDestination(next: string | null): string {
   if (next === "profile") {
     return "/profile";
