@@ -2,16 +2,22 @@ import {useEffect, useRef, useState} from "react";
 import {Link, useFetcher, useLoaderData, useLocation, useRevalidator, type ActionFunctionArgs, type LoaderFunctionArgs} from "react-router";
 
 import {getDemoRecommendation} from "../data/demo-recommendations";
+import {isDemoSignedIn} from "../data/demo-session";
+import {publicVacancyApi, type PublicVacancy} from "../data/public-vacancy-api";
+import {employmentOptions, gradeOptions} from "../data/search-settings";
 import {loadResume} from "../data/resume";
 import {getVacancyActivity, markRecommendationViewed, setVacancyFavorite} from "../data/vacancy-activity";
 import {vacanciesPath} from "./vacancy-navigation";
 import {VacancySummary} from "./VacancySummary";
 import "./vacancies.css";
 
-export function loadVacancyDetails({params, request}: LoaderFunctionArgs) {
+export async function loadVacancyDetails({params, request}: LoaderFunctionArgs) {
   const recommendation = getDemoRecommendation(params.vacancyId);
   const favorite = recommendation ? getVacancyActivity(recommendation.id).favorite : false;
-  return {recommendation, favorite, needsResume: !loadResume(), listPath: vacanciesPath + new URL(request.url).search};
+  const vacancy = !recommendation && isDemoSignedIn()
+    ? await publicVacancyApi?.get(params.vacancyId, request.signal) ?? null
+    : null;
+  return {recommendation, vacancy, favorite, needsResume: !loadResume(), listPath: vacanciesPath + new URL(request.url).search};
 }
 
 export async function updateVacancyFavorite({params, request}: ActionFunctionArgs) {
@@ -79,28 +85,58 @@ function CoverLetter({template}: {template: string}) {
   );
 }
 
+function PublicVacancyDetails({vacancy}: {vacancy: PublicVacancy}) {
+  const employmentLabels = vacancy.employmentTypes.map((type) => employmentOptions.find(({value}) => value === type)?.label ?? type);
+  const grade = gradeOptions.find(({value}) => value === vacancy.grade)?.label ?? vacancy.grade;
+  const metadata = [vacancy.location.text, grade, ...employmentLabels].filter(Boolean).join(" · ");
+  const description = vacancy.sourceUrl && vacancy.description.length > 600
+    ? vacancy.description.slice(0, 600).trimEnd() + "…"
+    : vacancy.description;
+
+  return (
+    <>
+      <h2 className="vacancy-detail-title">{vacancy.title}</h2>
+      {vacancy.company && <p className="vacancy-meta">{vacancy.company}</p>}
+      <p className="vacancy-detail-pay">{vacancy.salary || "Зарплата не указана"}</p>
+      {metadata && <p className="vacancy-meta">{metadata}</p>}
+      <p className="vacancy-meta">Источник — {vacancy.source}</p>
+      {description && <p className="vacancy-detail-intro">{description}</p>}
+      {vacancy.sourceUrl && (
+        <div className="vacancy-actions">
+          <a href={vacancy.sourceUrl} target="_blank" rel="noopener noreferrer" className="button button-primary">
+            Открыть оригинал вакансии
+          </a>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function VacancyDetailsPage() {
-  const {recommendation, favorite, listPath, needsResume} = useLoaderData<typeof loadVacancyDetails>();
+  const {recommendation, vacancy, favorite, listPath, needsResume} = useLoaderData<typeof loadVacancyDetails>();
   const fetcher = useFetcher();
   const {search} = useLocation();
   const {revalidate} = useRevalidator();
   const backLink = useRef<HTMLAnchorElement>(null);
-  const vacancyId = recommendation?.id;
+  const recommendationId = recommendation?.id;
+  const vacancyId = recommendationId ?? vacancy?.id;
 
   useEffect(() => {
-    backLink.current?.focus({preventScroll: true});
+    backLink.current?.focus();
   }, [vacancyId]);
 
   useEffect(() => {
-    if (vacancyId && !needsResume && !getVacancyActivity(vacancyId).viewed) {
-      markRecommendationViewed(vacancyId);
+    if (recommendationId && !needsResume && !getVacancyActivity(recommendationId).viewed) {
+      markRecommendationViewed(recommendationId);
       void revalidate();
     }
-  }, [vacancyId, needsResume, revalidate]);
+  }, [recommendationId, needsResume, revalidate]);
 
   return (
     <article className="vacancy-detail">
-      <Link ref={backLink} to={listPath} className="vacancy-back">К рекомендациям</Link>
+      <Link ref={backLink} to={listPath} className="vacancy-back">
+        {recommendation || new URLSearchParams(search).get("tab") === "for-you" ? "К рекомендациям" : "К списку вакансий"}
+      </Link>
       {recommendation ? (
         needsResume ? (
           <section aria-labelledby="resume-required-heading">
@@ -132,7 +168,7 @@ export function VacancyDetailsPage() {
             </div>
           </>
         )
-      ) : <h2 className="vacancy-detail-title">Вакансия не найдена</h2>}
+      ) : vacancy ? <PublicVacancyDetails vacancy={vacancy} /> : <h2 className="vacancy-detail-title">Вакансия не найдена</h2>}
     </article>
   );
 }
