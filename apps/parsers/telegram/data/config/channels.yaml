@@ -3,8 +3,8 @@ channels:
     enabled: true
     tags: ["go", "devops", "python", "c++"]
   - username: "forpython"
-    enabled: false
+    enabled: true
     tags: ["python", "backend"]
   - username: "golang_jobs"
-    enabled: false
+    enabled: true
     tags: ["go", "backend"]

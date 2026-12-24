@@ -9,9 +9,9 @@ runners:
 interval_minutes:
   telegram: 60
   web3career: 60
-  vk: 60
-  habr: 60
-  yandex: 60
+  vk: 120
+  habr: 120
+  yandex: 120
   hirify: 60
 
 jobs:
