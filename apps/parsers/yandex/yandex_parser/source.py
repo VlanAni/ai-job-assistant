@@ -1,4 +1,6 @@
-import time
+import asyncio
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from urllib.parse import parse_qs, quote, urlsplit
 
 import httpx
@@ -58,33 +60,45 @@ def filter_params(catalog, selected):
 
 
 class Source:
-    def __init__(self, client, pause=time.sleep):
+    def __init__(self, client, delay=5.0):
         self.client = client
-        self.pause = pause
+        self.delay = delay
+        self.requested = False
 
-    def get(self, path, params=None):
+    async def get(self, path, params=None):
         for attempt in range(3):
-            self.pause(0.25)
+            if self.requested:
+                await asyncio.sleep(self.delay)
+            self.requested = True
             try:
-                response = self.client.get(path, params=params)
+                response = await self.client.get(path, params=params)
             except httpx.TransportError:
                 if attempt == 2:
                     raise
-            else:
-                if (
-                    response.status_code not in {429, 500, 502, 503, 504}
-                    or attempt == 2
-                ):
+                await asyncio.sleep(2**attempt)
+                continue
+            if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
+                after = response.headers.get("Retry-After", "").strip()
+                if response.status_code == 429 and not after:
                     response.raise_for_status()
-                    return response
-                retry_after = response.headers.get("Retry-After", "")
-                if retry_after.isdigit():
-                    self.pause(int(retry_after))
-                    continue
-            self.pause(2**attempt)
+                wait = 2**attempt
+                if after:
+                    try:
+                        if after.isascii() and after.isdecimal():
+                            seconds = int(after)
+                        else:
+                            seconds = (parsedate_to_datetime(after) - datetime.now(UTC)).total_seconds()
+                        wait = max(wait, seconds)
+                    except (ValueError, TypeError, OverflowError):
+                        response.raise_for_status()
+                await asyncio.sleep(wait)
+                continue
+            response.raise_for_status()
+            return response
+        raise AssertionError("unreachable")
 
-    def catalog(self):
-        structure = self.get(LISTING + "/_filter_form").json()["structure"]
+    async def catalog(self):
+        structure = (await self.get(LISTING + "/_filter_form")).json()["structure"]
         return {
             field: {
                 str(item["value"]): LABELS.get(field, {}).get(
@@ -95,17 +109,16 @@ class Source:
             for field in FIELDS.values()
         }
 
-    def listings(self, params, max_pages=None):
+    async def listings(self, params):
         cursors = set()
         query = [*params, ("page_size", "20")]
-        page = 0
         while True:
-            data = self.get(LISTING, query).json()
+            data = (await self.get(LISTING, query)).json()
             if not isinstance(data["results"], list):
                 raise ValueError("Invalid publications results")
-            yield from data["results"]
-            page += 1
-            if page == max_pages or data.get("next") is None:
+            for row in data["results"]:
+                yield row
+            if data.get("next") is None:
                 return
             cursor = parse_qs(urlsplit(data["next"]).query).get("cursor")
             if not cursor or len(cursor) != 1 or cursor[0] in cursors:
@@ -113,7 +126,7 @@ class Source:
             cursors.add(cursor[0])
             query = [*params, ("page_size", "20"), ("cursor", cursor[0])]
 
-    def detail(self, row):
+    async def detail(self, row):
         slug = row.get("publication_slug_url") or str(row["id"])
         path = "/jobs/vacancies/" + quote(slug, safe="")
-        return ORIGIN + path, self.get(path).text
+        return ORIGIN + path, (await self.get(path)).text

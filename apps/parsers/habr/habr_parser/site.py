@@ -42,16 +42,16 @@ class ScriptReader(HTMLParser):
 
 
 class HabrSite:
-    def __init__(self, client: httpx.AsyncClient, delay=1.0):
+    def __init__(self, client: httpx.AsyncClient, delay=5.0):
         self.client = client
         self.delay = delay
-        self.next_request = 0.0
+        self.requested = False
 
     async def get(self, path, params=None):
-        loop = asyncio.get_running_loop()
         for attempt in range(3):
-            await asyncio.sleep(max(0, self.next_request - loop.time()))
-            self.next_request = loop.time() + self.delay
+            if self.requested:
+                await asyncio.sleep(self.delay)
+            self.requested = True
             try:
                 response = await self.client.get(path, params=params)
             except httpx.TransportError:
@@ -60,15 +60,19 @@ class HabrSite:
                 await asyncio.sleep(2**attempt)
                 continue
             if response.status_code in {429, 502, 503, 504} and attempt < 2:
+                after = response.headers.get("Retry-After", "").strip()
+                if response.status_code == 429 and not after:
+                    response.raise_for_status()
                 wait = 2**attempt
-                after = response.headers.get("Retry-After", "")
-                if after.isascii() and after.isdecimal():
-                    wait = max(wait, int(after))
-                elif after:
+                if after:
                     try:
-                        wait = max(wait, (parsedate_to_datetime(after) - datetime.now(UTC)).total_seconds())
+                        if after.isascii() and after.isdecimal():
+                            seconds = int(after)
+                        else:
+                            seconds = (parsedate_to_datetime(after) - datetime.now(UTC)).total_seconds()
+                        wait = max(wait, seconds)
                     except (ValueError, TypeError, OverflowError):
-                        pass
+                        response.raise_for_status()
                 await asyncio.sleep(wait)
                 continue
             response.raise_for_status()
@@ -95,7 +99,7 @@ class HabrSite:
             raise ValueError(f"Invalid {field} suggestions")
         return data["list"]
 
-    async def listings(self, query, max_pages=None) -> AsyncIterator[dict]:
+    async def listings(self, query) -> AsyncIterator[dict]:
         seen = set()
         page = 1
         while True:
@@ -115,7 +119,7 @@ class HabrSite:
                     seen.add(key)
                     if not row.get("archived"):
                         yield row
-            if page >= meta["totalPages"] or page == max_pages:
+            if page >= meta["totalPages"]:
                 return
             page += 1
 

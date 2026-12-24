@@ -1,5 +1,13 @@
 # VK Careers parser
 
+`--max-seconds N` sets an optional elapsed time limit per collection pass.
+`--max-new N` caps unique, valid vacancies not yet confirmed in local state.
+Both require positive integers; omitted limits are unlimited. In dev, the cap
+counts unique valid preview records without consulting SQLite.
+The parser waits at least five seconds between source attempts. A time-limited
+pass exits with 124 after returning partial results, including up to ten extra
+seconds for a pending batch. See [pass limits](../../scheduler/README.md#per-pass-limits-for-vk-habr-and-yandex).
+
 From the repository root, enter the parser directory and sync its environment. uv creates `.venv` and installs the standalone VK parser with its locked dependencies.
 
 ```bash
@@ -19,7 +27,7 @@ uv run vk-parser periodic --city Москва --interval-seconds 1800
 
 ## Source and filters
 
-The parser reads `https://team.vk.company/career/api/v2/vacancies/`, follows the offset from each next page and fetches the public HTML at `/vacancy/{id}/` for the description, publication date and grade. Requests are sequential and paced. Transient network failures and HTTP 502/503/504 are retried up to twice. Rate limits and other HTTP errors end the run.
+The parser reads `https://team.vk.company/career/api/v2/vacancies/`, follows the offset from each next page and fetches the public HTML at `/vacancy/{id}/` for the description, publication date and grade. Source attempts are sequential with a minimum five-second pause between them. Transient network failures and HTTP 502/503/504 without Retry-After are retried up to twice. Rate limits and other HTTP errors end the run.
 
 | CLI option | API query / result field | Observed example |
 | --- | --- | --- |
@@ -29,7 +37,13 @@ The parser reads `https://team.vk.company/career/api/v2/vacancies/`, follows the
 | --group | group | Облако = 47 |
 | --tag | tags | UX = 2249 |
 
-Each option accepts a name or positive ID and may be repeated. Repeated values within one group mean OR. Groups are combined with AND. Each combination uses a separate numeric query and the run deduplicates results by vacancy ID. For names, the parser reads all listing pages once to build a catalog from the active vacancies, then sends the resolved numeric parameters. It checks each returned record against the selected IDs, including when the API ignores a parameter. An unknown or ambiguous name stops the run. Numeric IDs avoid the discovery pass and may legitimately match zero records. The catalog reflects active vacancies and can change between runs.
+Each option accepts a name or positive ID and may be repeated. Repeated values within one group mean OR. Groups are combined with AND. Without a vacancy cap, each combination uses a separate numeric query and the run deduplicates results by vacancy ID. For names, the parser reads all listing pages once to build a catalog from the active vacancies, then sends the resolved numeric parameters. It checks each returned record against the selected IDs, including when the API ignores a parameter. An unknown or ambiguous name stops the run. Numeric IDs avoid the discovery pass and may legitimately match zero records. The catalog reflects active vacancies and can change between runs.
+
+With `--max-new N`, all filter combinations share one vacancy quota. If any
+filter is a name, the parser matches filters locally on the unfiltered listing
+as it progresses, avoiding a separate full-catalog scan. It cannot guarantee
+detection of ambiguous names or unknown names; use numeric IDs for precision.
+The cap does not apply to `dev --list-filters`, which collects a catalog, not vacancies.
 
 The examples and response shapes come from [captured VK listing data](https://github.com/konicaRu/vacancy-digest/blob/f9562bea2aad6bba88600c2b2a9a815582733a02/tests/samples/career_vk_api.json) and a [captured detail excerpt](https://github.com/konicaRu/vacancy-digest/blob/f9562bea2aad6bba88600c2b2a9a815582733a02/tests/samples/career_vk_detail.html).
 

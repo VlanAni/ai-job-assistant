@@ -195,3 +195,19 @@ async def test_unexpected_executor_exception_releases_parser_for_next_run():
         ).status_code == 202
         succeeded = await _wait_for_status(client, next_id, Status.SUCCEEDED)
         assert succeeded["counts"] == {"inserted": 0, "ignored": 0}
+
+
+async def test_deadline_must_leave_time_for_final_delivery():
+    execute = AsyncMock(return_value=RunOutcome(Status.SUCCEEDED, RunCounts(inserted=1, ignored=0)))
+    app = create_app("vk", execute, timeout_seconds=75)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://runner") as client,
+    ):
+        request = {"run_id": str(uuid4()), "params": {"max_seconds": 61}}
+        response = await client.post("/v1/runs", json=request)
+        assert response.status_code == 422
+        execute.assert_not_called()
+        request["params"]["max_seconds"] = 60
+        assert (await client.post("/v1/runs", json=request)).status_code == 202
+        await _wait_for_status(client, request["run_id"], Status.SUCCEEDED)

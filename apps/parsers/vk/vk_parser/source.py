@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator
+from itertools import product
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -18,21 +19,29 @@ def choices(row, field):
             yield item["id"], item["name"].strip()
 
 
+def matches(row, field, wanted):
+    return any(str(key) in wanted or label.casefold() in wanted for key, label in choices(row, field))
+
+
 class VKSource:
-    def __init__(self, client: httpx.AsyncClient, delay: float = 1.0):
+    def __init__(self, client: httpx.AsyncClient, delay: float = 5.0):
         self.client = client
         self.delay = delay
+        self.requested = False
 
     async def get(self, path, params=None):
         for attempt in range(3):
-            await asyncio.sleep(self.delay * 2**attempt)
+            if self.requested:
+                await asyncio.sleep(self.delay * 2**attempt)
+            self.requested = True
             try:
                 response = await self.client.get(path, params=params)
             except httpx.TransportError:
                 if attempt == 2:
                     raise
                 continue
-            if response.status_code in (502, 503, 504) and attempt < 2:
+            if (response.status_code in (502, 503, 504) and attempt < 2
+                    and "Retry-After" not in response.headers):
                 continue
             response.raise_for_status()
             return response
@@ -58,6 +67,28 @@ class VKSource:
             if not rows or following != offset + len(rows):
                 raise ValueError("Invalid VK pagination offset")
             offset = following
+
+    async def filtered_rows(self, filters, *, match_names_locally=False):
+        # With a vacancy cap, avoid scanning the whole catalog before collection.
+        if match_names_locally and filters:
+            terms = {}
+            for field, values in filters.items():
+                if field not in FIELDS:
+                    raise ValueError(f"Unsupported VK filter: {field}")
+                values = [values] if isinstance(values, str) else values
+                terms[field] = {value.strip().casefold() for value in values}
+            if any(not (v.isascii() and v.isdecimal()) for group in terms.values() for v in group):
+                async for row in self.rows({}):
+                    if all(matches(row, field, wanted) for field, wanted in terms.items()):
+                        yield row
+                return
+
+        selected = await self.resolve(filters)
+        for ids in product(*selected.values()):
+            query = dict(zip(selected, ids, strict=True))
+            async for row in self.rows(query):
+                if all(wanted in dict(choices(row, field)) for field, wanted in query.items()):
+                    yield row
 
     async def catalog(self):
         catalog = {field: {} for field in FIELDS}

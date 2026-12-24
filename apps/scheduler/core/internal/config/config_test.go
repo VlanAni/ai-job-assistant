@@ -151,3 +151,36 @@ func TestValidateConfigRejectsIntervalOverflow(t *testing.T) {
 		t.Fatalf("want interval overflow error, got %v", err)
 	}
 }
+
+func TestParserLimits(t *testing.T) {
+	for _, key := range []string{"max_seconds", "max_new"} {
+		for _, value := range []string{"0", "-1", "true", "null", "1.5", "'2'", "2"} {
+			var cfg Config
+			input := runnersYAML + "jobs: {vk: [{id: demo, params: {" + key + ": " + value + "}}]}\n"
+			if err := ParseConfig([]byte(input), &cfg); err != nil {
+				t.Fatal(err)
+			}
+			err := ValidateConfig(&cfg)
+			if value == "2" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), key) {
+				t.Errorf("%s=%s: expected a validation error, got %v", key, value, err)
+			}
+		}
+	}
+}
+
+func TestRemovedPageLimit(t *testing.T) {
+	for _, runner := range []string{"vk", "habr", "yandex"} {
+		if err := validateParserLimits(runner, Job{ID: "demo", Params: map[string]any{"max_pages": 1}}); err == nil {
+			t.Errorf("%s must reject max_pages", runner)
+		}
+	}
+	for _, runner := range []string{"hirify", "web3career"} {
+		if err := validateParserLimits(runner, Job{ID: "demo", Params: map[string]any{"max_pages": 1}}); err != nil {
+			t.Errorf("%s must retain max_pages: %v", runner, err)
+		}
+	}
+}

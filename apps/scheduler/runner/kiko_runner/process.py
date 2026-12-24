@@ -10,6 +10,8 @@ RESULT_PATH_ENV = "KIKO_RUN_RESULT_FILE"
 DEV_REPORT_NAME = "dev_report.jsonl"
 MAX_REPORT_BYTES = 4096
 STOP_GRACE_SECONDS = 3
+BUDGET_EXIT = 124
+BUDGET_REASON = "parser reached max_seconds"
 
 
 class ProcessExecutor:
@@ -89,14 +91,18 @@ def _dev_outcome(path: Path, destination: Path, return_code: int) -> RunOutcome:
         return RunOutcome(
             Status.INTERRUPTED, reason=f"parser exited with code {return_code}"
         )
-    if return_code:
+    if return_code not in (0, BUDGET_EXIT):
         return RunOutcome(Status.FAILED, reason=f"parser exited with code {return_code}")
     try:
+        if return_code == BUDGET_EXIT and not path.exists():
+            return RunOutcome(Status.PARTIAL, reason=BUDGET_REASON)
         if path.is_symlink() or not path.is_file():
             return RunOutcome(Status.FAILED, reason="parser did not write a dev report")
         path.replace(destination)
     except OSError:
         return RunOutcome(Status.FAILED, reason="could not publish dev report")
+    if return_code == BUDGET_EXIT:
+        return RunOutcome(Status.PARTIAL, reason=BUDGET_REASON)
     return RunOutcome(Status.SUCCEEDED)
 
 
@@ -140,6 +146,8 @@ def _outcome(path: Path, return_code: int) -> RunOutcome:
         return RunOutcome(Status.FAILED, reason="parser wrote an invalid run report")
 
     counts = _counts(report)
+    if return_code == BUDGET_EXIT and report.status is None:
+        return RunOutcome(Status.PARTIAL, counts, BUDGET_REASON)
     if return_code or report.status:
         completed_work = counts.inserted > 0 or counts.ignored > 0
         status = (

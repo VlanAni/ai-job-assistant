@@ -59,6 +59,8 @@ _PARSERS: dict[str, tuple[str, dict[str, _Option]]] = {
             "group": _repeatable_option,
             "tag": _repeatable_option,
             "batch_size": _positive_option,
+            "max_new": _positive_option,
+            "max_seconds": _positive_option,
         },
     ),
     "habr": (
@@ -72,7 +74,8 @@ _PARSERS: dict[str, tuple[str, dict[str, _Option]]] = {
             "remote": _switch,
             "has_accreditation": _switch,
             "batch_size": _positive_option,
-            "max_pages": _positive_option,
+            "max_new": _positive_option,
+            "max_seconds": _positive_option,
         },
     ),
     "yandex": (
@@ -88,7 +91,8 @@ _PARSERS: dict[str, tuple[str, dict[str, _Option]]] = {
             "employment_type": _repeatable_option,
             "text": _text_option,
             "fast_track": _switch,
-            "max_pages": _positive_option,
+            "max_new": _positive_option,
+            "max_seconds": _positive_option,
             "batch_size": _positive_option,
         },
     ),

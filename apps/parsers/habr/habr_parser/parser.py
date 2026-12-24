@@ -74,6 +74,7 @@ class HabrParser:
         self.skipped = Counter()
         self.cities = {}
         self.stats = ParserStats()
+        self.pending = []
 
     async def location(self, job, row):
         places = job.get("jobLocation") or []
@@ -103,11 +104,13 @@ class HabrParser:
                 return self.cities[code]
         return None
 
-    async def run(self, *, query, max_pages=None) -> ParserStats:
+    async def run(self, *, query, max_new=None) -> ParserStats:
+        if max_new is not None and (type(max_new) is not int or max_new < 1):
+            raise ValueError("max_new must be a positive integer")
         self.stats = ParserStats()
+        self.pending = []
         stats = self.stats
-        batch = []
-        async for item in self.parse(query=query, max_pages=max_pages):
+        async for item in self.parse(query=query):
             stats.extracted += 1
             errors = item.validation_errors(datetime.now(UTC))
             if errors:
@@ -115,16 +118,22 @@ class HabrParser:
                 logger.warning("Dropping invalid vacancy %s: %s", item.external_id, errors)
                 continue
             stats.valid += 1
-            batch.append(item)
-            if len(batch) == self.batch_size:
-                await self._send_batch(batch, stats)
-                batch = []
-        if batch:
-            await self._send_batch(batch, stats)
+            self.pending.append(item)
+            if len(self.pending) == self.batch_size:
+                await self.flush()
+            # Count valid, locally new records, including unsent pending rows.
+            if max_new is not None and stats.valid >= max_new:
+                break
+        await self.flush()
         return stats
 
-    async def _send_batch(self, batch, stats):
+    async def flush(self):
+        if not self.pending:
+            return
+        # A cancelled POST has an unknown outcome. Never replay it in this pass.
+        batch, self.pending = self.pending, []
         response = await self.sink.send_batch(batch)
+        stats = self.stats
         stats.inserted += response.inserted
         stats.ignored += response.ignored
         await self.on_batch_sent(batch, response)
@@ -133,8 +142,8 @@ class HabrParser:
         if self.state is not None:
             self.state.confirm(batch)
 
-    async def parse(self, *, query, max_pages=None):
-        async for row in self.site.listings(query, max_pages):
+    async def parse(self, *, query):
+        async for row in self.site.listings(query):
             vacancy_id = str(row["id"])
             if self.state is not None and self.state.contains(vacancy_id):
                 self.skipped["already_delivered"] += 1

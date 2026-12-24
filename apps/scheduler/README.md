@@ -53,9 +53,53 @@ publishes no scheduler or runner ports to the host.
 ## Configuration
 
 The default [scheduler.yaml](config/scheduler.yaml) schedules one job per runner
-with a 60-minute pause after each run. It includes VK jobs from Moscow and St Petersburg, Habr
-backend/frontend listings in Moscow, and Yandex backend listings in Moscow.
-Telegram uses its channel configuration and Hirify starts with two listing pages.
+with a 60-minute pause after each run. VK, Habr and Yandex each use
+`params: {max_new: 5, max_seconds: 60, batch_size: 1}`.
+
+### Per-pass limits for VK, Habr and Yandex
+
+Both limits are optional positive integers. Omitting one removes that parser
+limit. The runner's process timeout still applies.
+
+| Parameter | CLI option | Scope |
+| --- | --- | --- |
+| `max_new` | `--max-new` | Unique valid vacancies not confirmed in local state, across one pass |
+| `max_seconds` | `--max-seconds` | Elapsed collection time, including lookups, waits, retries and normal delivery |
+| `batch_size` | `--batch-size` | Number of vacancies in a backend POST |
+
+The listing endpoints are VK `/career/api/v2/vacancies/`, Habr
+`/api/frontend/vacancies` and Yandex `/jobs/api/jobs/publications`.
+The collector follows pagination until it reaches the new-vacancy cap, exhausts
+the source, times out or encounters an error. Confirmed IDs, duplicate rows,
+stale delivery records and rejected candidates do not consume the quota.
+Rows buffered for delivery count immediately, even if the backend later
+acknowledges them as ignored. In dev the quota counts valid distinct preview
+records (no SQLite state). A smaller cap may still require scanning many pages.
+The old `max_pages` option is rejected for these three parsers; Hirify and
+Web3Career retain their existing page cap.
+
+For capped VK searches, use numeric filter IDs for server-side filtering.
+If any filter is a name, VK matches locally as it scans unfiltered pages to
+avoid a separate full-catalog scan; name uniqueness is not guaranteed.
+
+Source requests are sequential with at least five seconds between attempts
+within a pass. Retry delays can increase that gap. VK stops on 429. Habr
+and Yandex retry 429 only with a valid Retry-After value. These settings are
+per process and do not coordinate independent replicas.
+
+Reaching the new-vacancy cap completes the requested search successfully,
+flushing any pending batch without reading another vacancy. On the time limit,
+asyncio cancels the active operation. Pending unsent rows get one final
+delivery attempt with a separate ten-second timeout. A cancelled POST is
+never replayed in that pass. Only complete acknowledgements count. SQLite
+and synchronous work can delay cancellation. The runner requires at least
+15 seconds between `max_seconds` and its hard timeout (default 1800 seconds).
+
+Exit code 124 means a partial pass. The runner returns `partial` and the
+confirmed counts in scheduler mode. The scheduler logs these counts and
+the reason. A final delivery failure follows the existing error path. Dev
+mode publishes completed JSONL records and preserves the last report if
+the deadline arrives before any records are available.
 
 To provide a custom readable YAML file, set its absolute host path in
 `KIKO_SCHEDULER_CONFIG`. Compose mounts it read-only at `/etc/kiko/scheduler.yaml` inside the
@@ -111,6 +155,14 @@ Use `docker compose -f compose.scheduler.dev.yaml down` to stop the stack and
 keep the reports and Telegram session in their volumes.
 
 ## Tests
+
+Run the offline limits tests and optional SMT checks from the repository root.
+The solver is only used by the verification script.
+
+```bash
+(cd apps/scheduler/runner && uv run --locked python -m pytest tests/test_parser_limits.py)
+(cd apps/scheduler/runner && uv run --locked --with z3-solver python ../tests/verify_parser_limits.py)
+```
 
 Run the deterministic integration suite from the repository root with Bash and
 Python 3 available on the host.

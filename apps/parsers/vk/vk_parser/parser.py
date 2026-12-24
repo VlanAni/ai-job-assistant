@@ -1,10 +1,8 @@
 import logging
 from datetime import UTC, datetime
-from itertools import product
 
 from .detail import vacancy
 from .models import VACANCY_VALID_UP_TO, ParserStats
-from .source import choices
 
 logger = logging.getLogger(__name__)
 
@@ -21,12 +19,15 @@ class VKParser:
         self.stale = 0
         self.already_delivered = 0
         self.stats = ParserStats()
+        self.pending = []
 
-    async def run(self, *, filters=None) -> ParserStats:
+    async def run(self, *, filters=None, max_new=None) -> ParserStats:
+        if max_new is not None and (type(max_new) is not int or max_new < 1):
+            raise ValueError("max_new must be a positive integer")
         self.stats = ParserStats()
+        self.pending = []
         stats = self.stats
-        batch = []
-        async for item in self.parse(filters=filters):
+        async for item in self.parse(filters=filters, match_names_locally=max_new is not None):
             stats.extracted += 1
             errors = item.validation_errors(datetime.now(UTC))
             if errors:
@@ -34,16 +35,22 @@ class VKParser:
                 logger.warning("Dropping invalid vacancy %s: %s", item.external_id, errors)
                 continue
             stats.valid += 1
-            batch.append(item)
-            if len(batch) == self.batch_size:
-                await self._send_batch(batch, stats)
-                batch = []
-        if batch:
-            await self._send_batch(batch, stats)
+            self.pending.append(item)
+            if len(self.pending) == self.batch_size:
+                await self.flush()
+            # Count valid, locally new records, including unsent pending rows.
+            if max_new is not None and stats.valid >= max_new:
+                break
+        await self.flush()
         return stats
 
-    async def _send_batch(self, batch, stats):
+    async def flush(self):
+        if not self.pending:
+            return
+        # A cancelled POST has an unknown outcome. Never replay it in this pass.
+        batch, self.pending = self.pending, []
         response = await self.sink.send_batch(batch)
+        stats = self.stats
         stats.inserted += response.inserted
         stats.ignored += response.ignored
         await self.on_batch_sent(batch, response)
@@ -52,26 +59,21 @@ class VKParser:
         if self.state is not None:
             self.state.confirm(batch)
 
-    async def parse(self, *, filters=None):
+    async def parse(self, *, filters=None, match_names_locally=False):
         self.stale = 0
         self.already_delivered = 0
-        selected = await self.source.resolve(filters or {})
         seen = set()
-        for ids in product(*selected.values()):
-            query = dict(zip(selected, ids, strict=True))
-            async for row in self.source.rows(query):
-                if row["id"] in seen or any(
-                    wanted not in dict(choices(row, field)) for field, wanted in query.items()
-                ):
-                    continue
-                seen.add(row["id"])
-                if self.state is not None and self.state.contains(row["id"]):
-                    self.already_delivered += 1
-                    continue
-                response = await self.source.get(f"/vacancy/{row['id']}/")
-                now = self.clock()
-                item = vacancy(row, response.text, now)
-                if item.published_at < now - VACANCY_VALID_UP_TO:
-                    self.stale += 1
-                    continue
-                yield item
+        async for row in self.source.filtered_rows(filters or {}, match_names_locally=match_names_locally):
+            if row["id"] in seen:
+                continue
+            seen.add(row["id"])
+            if self.state is not None and self.state.contains(row["id"]):
+                self.already_delivered += 1
+                continue
+            response = await self.source.get(f"/vacancy/{row['id']}/")
+            now = self.clock()
+            item = vacancy(row, response.text, now)
+            if item.published_at < now - VACANCY_VALID_UP_TO:
+                self.stale += 1
+                continue
+            yield item

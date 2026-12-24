@@ -61,7 +61,7 @@ class ModeTests(unittest.TestCase):
             return client_type(transport=httpx.MockTransport(self.serve), **kwargs)
         with (patch.dict(os.environ, env, clear=True),
               patch.object(cli.httpx, "AsyncClient", side_effect=client),
-              patch.object(cli, "VKSource", side_effect=lambda c: VKSource(c, delay=0)),
+              patch.object(cli, "VKSource", side_effect=lambda c, **kw: VKSource(c, delay=0, **kw)),
               redirect_stdout(out), redirect_stderr(err)):
             try:
                 code = cli.main(list(args))

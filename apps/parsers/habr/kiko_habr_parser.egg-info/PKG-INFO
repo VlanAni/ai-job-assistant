@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: kiko-habr-parser
+Version: 0.1.0
+Summary: Habr Career vacancy collector for Kiko
+Requires-Python: >=3.12
+Requires-Dist: pydantic>=2.8
+Requires-Dist: httpx>=0.27

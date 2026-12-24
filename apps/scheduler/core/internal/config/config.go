@@ -116,6 +116,9 @@ func ValidateConfig(c *Config) error {
 			return fmt.Errorf("runner [%s] has an empty job list", runnerID)
 		}
 		for _, job := range jobs {
+			if err := validateParserLimits(runnerID, job); err != nil {
+				return err
+			}
 			switch job.EffectiveMode() {
 			case ModeScheduler, ModeDev:
 			default:
@@ -124,5 +127,24 @@ func ValidateConfig(c *Config) error {
 		}
 	}
 
+	return nil
+}
+
+func validateParserLimits(runnerID string, job Job) error {
+	if runnerID != "vk" && runnerID != "habr" && runnerID != "yandex" {
+		return nil
+	}
+	if _, exists := job.Params["max_pages"]; exists {
+		return fmt.Errorf("runner [%s] job [%s] max_pages is no longer supported; use max_new", runnerID, job.ID)
+	}
+	for _, key := range []string{"max_new", "max_seconds"} {
+		value, ok := job.Params[key]
+		if !ok {
+			continue
+		}
+		if n, valid := value.(int); !valid || n < 1 {
+			return fmt.Errorf("runner [%s] job [%s] %s must be a positive integer", runnerID, job.ID, key)
+		}
+	}
 	return nil
 }

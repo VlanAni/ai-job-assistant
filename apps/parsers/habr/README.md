@@ -1,11 +1,19 @@
 # Habr Career parser
 
+`--max-seconds N` sets an optional elapsed time limit per collection pass.
+`--max-new N` caps unique, valid vacancies not yet confirmed in local state.
+Both require positive integers; omitted limits are unlimited. In dev, the cap
+counts unique valid preview records without consulting SQLite.
+The parser waits at least five seconds between source attempts. A time-limited
+pass exits with 124 after returning partial results, including up to ten extra
+seconds for a pending batch. See [pass limits](../../scheduler/README.md#per-pass-limits-for-vk-habr-and-yandex).
+
 From the repository root:
 
 ```sh
 cd apps/parsers/habr
 uv sync --python 3.12
-uv run habr-parser dev --specialty 'Backend Developer' --skill Python --qualification Middle --remote --max-pages 1
+uv run habr-parser dev --specialty 'Backend Developer' --skill Python --qualification Middle --remote --max-new 5
 uv run habr-parser dev --location 'Московская область' --output vacancies.jsonl
 uv run habr-parser dev --list-filters --skill Python --location Москва
 uv run pytest -q
@@ -42,7 +50,7 @@ The public listing uses type=all. Search parameters and pagination go to the JSO
 
 Skills and locations use /api/frontend/suggestions/{skills,locations} with the term parameter. Names are matched ignoring case, extra whitespace and the е/ё distinction. Ambiguous names report candidate codes. Unknown names fail the pass before listing vacancies. Use dev --list-filters with --skill or --location prefixes to inspect suggestions. Fully encoded search filters need no catalogue lookup.
 
---max-pages limits listing pages per pass (default all pages). --batch-size controls buffering (default 1 in dev, 50 in delivery modes). Exit codes: 0 success including empty results, 1 source/delivery/I/O error, 2 CLI configuration error, 3 no valid output when records lack required fields or fail validation.
+--max-new limits new valid vacancies per pass (unlimited by default). --batch-size controls buffering (default 1 in dev, 50 in delivery modes). Exit codes: 0 success including empty results, 1 source/delivery/I/O error, 2 CLI configuration error, 3 no valid output when records lack required fields or fail validation.
 
 ## Ingestion contract
 
@@ -58,7 +66,7 @@ Build from the repository root. The build stage installs the parser with uv. The
 
 ```sh
 docker build -f apps/parsers/habr/Dockerfile -t kiko-habr-parser .
-docker run --rm kiko-habr-parser dev --skill Python --max-pages 1
+docker run --rm kiko-habr-parser dev --skill Python --max-new 5
 docker run --rm -v kiko-habr-vacancies:/var/lib/kiko -e BACKEND_URL -e PARSER_API_KEY kiko-habr-parser scheduler --location Москва
 docker run --rm -v kiko-habr-vacancies:/var/lib/kiko -e BACKEND_URL -e PARSER_API_KEY kiko-habr-parser periodic --skill Python --interval-seconds 1800
 ```

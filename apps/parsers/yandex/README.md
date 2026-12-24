@@ -1,5 +1,13 @@
 # Yandex Jobs parser
 
+`--max-seconds N` sets an optional elapsed time limit per collection pass.
+`--max-new N` caps unique, valid vacancies not yet confirmed in local state.
+Both require positive integers; omitted limits are unlimited. In dev, the cap
+counts unique valid preview records without consulting SQLite.
+The parser waits at least five seconds between source attempts. A time-limited
+pass exits with 124 after returning partial results, including up to ten extra
+seconds for a pending batch. See [pass limits](../../scheduler/README.md#per-pass-limits-for-vk-habr-and-yandex).
+
 Standalone Python 3.12 service for the native vacancies at https://yandex.ru/jobs/vacancies.
 Run commands from `apps/parsers/yandex`.
 
@@ -8,7 +16,7 @@ Run commands from `apps/parsers/yandex`.
 ```sh
 uv sync --locked
 uv run python -m yandex_parser dev --list-filters
-uv run python -m yandex_parser dev --city Москва --skill Python --max-pages 1
+uv run python -m yandex_parser dev --city Москва --skill Python --max-new 5
 uv run python -m yandex_parser dev --profession backend-developer --output vacancies.jsonl
 uv run pytest
 ```
@@ -30,7 +38,7 @@ uv run python -m yandex_parser periodic --city Москва --interval-seconds 1
 The one-shot command also accepts the alias `sheduler`. The scheduler performs one pass and returns a nonzero status on a failed request or
 invalid acknowledgement. Periodic starts immediately and waits after each completed or
 failed pass. The default delay is 3600 seconds, configurable via `YANDEX_INTERVAL_SECONDS`
-or `--interval-seconds`. `--max-pages` bounds a pass during development. Each page
+or `--interval-seconds`. `--max-new` bounds new valid vacancies in all modes. Each page
 contains up to 20 publications. The default delivery batch size is 50.
 
 The client sends `POST /vacancies/batch` with the `X-Parser-Api-Key` header.
@@ -85,7 +93,7 @@ records older than seven days to match the backend domain rule.
 
 ```sh
 docker compose build
-docker compose run --rm parser dev --city Москва --max-pages 1
+docker compose run --rm parser dev --city Москва --max-new 5
 docker compose run --rm parser scheduler --skill Python
 docker compose up -d
 ```
